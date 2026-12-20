@@ -1,2 +1,57 @@
-# block-pages-backend
-Express and SQL API for block-based pages, sharing, and revision history.
+# Block Pages Backend
+
+An Express + SQLite API for creating, sharing, and publishing pages made of reusable content blocks. Built with AI assistance. The local demo and test instructions below do not require a hosted account.
+
+## Run locally
+
+1. Install Node.js 24 or newer. In this directory, run `npm ci` and `npm test`.
+2. Copy `.env.example` to `.env`. Fill in three separate disposable names, emails and passwords. Use synthetic addresses and distinct passwords of at least eight characters. The first account is Super Admin; the other two are General Users whose Editor/Viewer permissions are assigned per page.
+3. Start with `node --env-file=.env app.js --seed`, then `node --env-file=.env app.js` (or inject the same environment variables in your terminal and run `npm run seed` and `npm start`). The seed reuses existing accounts and does not reset their passwords. Never commit `.env` or the SQLite file.
+4. For hosting, set your injected PORT, HOST and DB_PATH (the example settings are local only). DB_PATH must be on a persistent volume; use one instance, route through HTTPS, and seed that same database. No production URLs or credentials are embedded in the code.
+
+## Where to read the code
+
+- `app.js` starts Express and registers feature modules. `src/config.js` reads environment settings.
+- `src/accounts.js`, `src/account-routes.js`, and `src/passwords.js` handle accounts, HTTP and password hashing.
+- `src/page-routes.js` is page CRUD/sharing; `src/page-access.js` applies page roles.
+- `src/block-routes.js` handles block editing, moving, recovery, history and search. `src/block-create.js` inserts blocks; `src/block-tree.js` manages ordering. `src/block-validation.js` describes accepted payloads; `src/image-routes.js` handles image upload and access.
+- `src/database.js` connects to SQLite and loads `src/schema.sql`. `app.test.js` exercises the actual HTTP API.
+
+## API quick guide
+
+Use JSON bodies and `Authorization: Bearer <token>` on non-public API calls except register/login. Omit authentication to GET a published page. Start by logging in as Admin or one of the seeded users.
+
+| Method and path | Example or behavior |
+|---|---|
+| GET /health | Health check |
+| POST /register | `{"username":"Demo User","email":"new@example.test","password":"example-only-1"}`; inactive |
+| POST /login | `{"email":"<your demo editor email>","password":"<your demo password>"}` → token and user ID |
+| GET /users | Admin-only |
+| PATCH /users/:id | Admin-only, e.g. `{"active":true}`; username and email can also be changed |
+| DELETE /users/:id | Admin-only; deletes the ordinary user and their pages |
+| POST /pages | `{"title":"Example"}` |
+| GET /pages?limit=20&offset=0 | Accessible pages |
+| GET /pages/:id | Page and ordered nested blocks |
+| PATCH /pages/:id | Owner/Admin, `{"title":"Updated","published":true}` |
+| DELETE /pages/:id | Owner/Admin |
+| GET /published/:id | Public read-only content if published |
+| PUT /pages/:id/shares/:uid | `{"role":"viewer"}` or `{"role":"editor"}` |
+| DELETE /pages/:id/shares/:uid | Remove access |
+| POST /pages/:id/blocks | `{"type":"text","data":{"text":"hello"}}`; optional `parent` (toggle ID), `after` (sibling ID), default both null |
+| POST /pages/:id/images | Multipart field `image`, optional `alt`, `caption`, `parent`, `after`. PNG/JPEG/WebP, 5 MB maximum. |
+| GET /pages/:id/images/:bid | Same access as page, including anonymous read only if published |
+| PATCH /blocks/:id | `{"version":1,"data":{"text":"edited"}}` |
+| POST /blocks/:id/move | `{"version":1,"page":"<destination ID>","parent":null,"after":null}`; omit page to stay on current page |
+| DELETE /blocks/:id | JSON `{"version":1}`; soft-delete subtree |
+| POST /blocks/:id/restore | Restore entire deleted batch in 7 days |
+| GET /blocks/:id/history | Owner/editor/admin; records actor ID, time and before/after, with prior page ACL respected |
+| GET /search?q=hello | Searches accessible live blocks; up to 100 hits |
+
+Block data examples: heading `{"level":1,"text":"Heading"}`; text `{"text":"Body"}`; post `{"title":"Post","body":"Content","tags":["first"]}` (server stamps author/date); checklist `{"items":[{"text":"Task","done":false}]}`; toggle `{"title":"Details","collapsed":false}`. Upload creates the image block; PATCH image metadata with alt and caption. A write with an obsolete version returns 409; reload before retrying.
+
+## Design and limitations
+
+- Role checks and page sharing are separate. An Editor can change blocks, while only the owner or admin can administer page sharing and publishing. Image bytes live in the same durable SQL database and inherit current object authorization.
+- Sibling ordering uses predecessor pointers: insertion and move update only adjacent links, not every sibling. A database transaction serializes structural changes. Cross-page moves update every live descendant's page. Soft-deleted descendants already removed before a cross-page move keep their historical location; a restore is refused if the original parent no longer exists on that page. If an original sibling anchor is gone, restore falls back to the start of the original parent.
+- SQLite is single-instance oriented. Production/external deployment, multi-instance load, exhaustive boundary checks, and an employer acceptance run are unverified. This preview checks file signatures, not full image decoding; no malware scan. Optional real-time notifications, Swagger, and Docker Compose are not implemented.
+- Keep the SQL file and credentials private. Before sharing a hosted demo, verify all three logins, read-only viewer behavior, anonymous public reads, private-image access, and persistence after restart. Share demo credentials privately, never in this repository.
