@@ -1,5 +1,5 @@
 const multer = require("multer");
-const { assert } = require("./http");
+const { assert } = require("../shared/http");
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 function registerImageRoutes({
   app,

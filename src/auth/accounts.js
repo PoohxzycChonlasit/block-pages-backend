@@ -1,7 +1,7 @@
 const { hashPassword } = require("./passwords");
 const { randomUUID } = require("node:crypto");
-const { assert, str } = require("./http");
-const { readDemoAccounts } = require("./config");
+const { assert, str } = require("../shared/http");
+const { readDemoAccounts } = require("../shared/config");
 function createAccounts({ get, run }) {
   const users = (username, email, p, role = "user", active = 0) => {
     assert(

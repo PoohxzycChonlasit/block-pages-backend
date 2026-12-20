@@ -1,15 +1,15 @@
-const { registerImageRoutes } = require("./src/image-routes");
-const { createBlockWriter } = require("./src/block-create");
+const { registerImageRoutes } = require("./src/images/image-routes");
+const { createBlockWriter } = require("./src/blocks/block-create");
 const express = require("express");
-const { openDatabase } = require("./src/database");
-const { errorHandler } = require("./src/http");
-const { readConfig } = require("./src/config");
-const { createAccounts } = require("./src/accounts");
-const { createPageAccess } = require("./src/page-access");
-const { createBlockTree } = require("./src/block-tree");
-const { registerAccountRoutes } = require("./src/account-routes");
-const { registerPageRoutes } = require("./src/page-routes");
-const { registerBlockRoutes } = require("./src/block-routes");
+const { openDatabase } = require("./src/shared/database");
+const { errorHandler } = require("./src/shared/http");
+const { readConfig } = require("./src/shared/config");
+const { createAccounts } = require("./src/auth/accounts");
+const { createPageAccess } = require("./src/pages/page-access");
+const { createBlockTree } = require("./src/blocks/block-tree");
+const { registerAccountRoutes } = require("./src/auth/account-routes");
+const { registerPageRoutes } = require("./src/pages/page-routes");
+const { registerBlockRoutes } = require("./src/blocks/block-routes");
 
 function create(dbFile) {
   const database = openDatabase(dbFile);

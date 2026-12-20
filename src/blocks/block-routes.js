@@ -1,4 +1,4 @@
-const { assert, str } = require("./http");
+const { assert, str } = require("../shared/http");
 const { shape } = require("./block-validation");
 const RESTORE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const version = (req, b) => {

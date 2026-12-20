@@ -1,5 +1,5 @@
 const { randomBytes } = require("node:crypto");
-const { assert, str } = require("./http");
+const { assert, str } = require("../shared/http");
 const SESSION_DURATION_MS = 24 * 60 * 60 * 1000;
 const { verifyPassword } = require("./passwords");
 function registerAccountRoutes({

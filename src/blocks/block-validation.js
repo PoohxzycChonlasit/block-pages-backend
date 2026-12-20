@@ -1,4 +1,4 @@
-const { assert, str } = require("./http");
+const { assert, str } = require("../shared/http");
 const shape = (t, d, u, old) => {
   assert(d && typeof d === "object", 400, "Invalid block data");
   switch (t) {

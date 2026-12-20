@@ -1,4 +1,4 @@
-const { assert } = require("./http");
+const { assert } = require("../shared/http");
 function createPageAccess({ get }) {
   const page = (id) => {
     const p = get("SELECT * FROM pages WHERE id=?", id);

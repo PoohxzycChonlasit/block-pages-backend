@@ -1,4 +1,4 @@
-const { assert } = require("./http");
+const { assert } = require("../shared/http");
 const MAX_NESTING_DEPTH = 3;
 function createBlockTree({ get, all, run }) {
   const block = (id) => {

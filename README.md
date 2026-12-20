@@ -9,13 +9,29 @@ An Express + SQLite API for creating, sharing, and publishing pages made of reus
 3. Start with `node --env-file=.env app.js --seed`, then `node --env-file=.env app.js` (or inject the same environment variables in your terminal and run `npm run seed` and `npm start`). The seed reuses existing accounts and does not reset their passwords. Never commit `.env` or the SQLite file.
 4. For hosting, set your injected PORT, HOST and DB_PATH (the example settings are local only). DB_PATH must be on a persistent volume; use one instance, route through HTTPS, and seed that same database. No production URLs or credentials are embedded in the code.
 
-## Where to read the code
+## Scripts
 
-- `app.js` starts Express and registers feature modules. `src/config.js` reads environment settings.
-- `src/accounts.js`, `src/account-routes.js`, and `src/passwords.js` handle accounts, HTTP and password hashing.
-- `src/page-routes.js` is page CRUD/sharing; `src/page-access.js` applies page roles.
-- `src/block-routes.js` handles block editing, moving, recovery, history and search. `src/block-create.js` inserts blocks; `src/block-tree.js` manages ordering. `src/block-validation.js` describes accepted payloads; `src/image-routes.js` handles image upload and access.
-- `src/database.js` connects to SQLite and loads `src/schema.sql`. `app.test.js` exercises the actual HTTP API.
+| Command | What it does |
+|---|---|
+| `npm ci` | Installs the dependencies recorded in the lockfile. |
+| `npm test` | Runs the HTTP integration test with a temporary SQLite database. No `.env` needed. |
+| `npm run seed` | Creates the three demo accounts using your configured environment variables. |
+| `npm start` | Starts the Express API using your configured environment variables. |
+
+If you keep settings in a local `.env` instead of exporting them into your shell, use the two `node --env-file=.env` commands above.
+
+## Project folders
+
+| Path | What you'll find |
+|---|---|
+| [app.js](app.js) | Entry point: connects Express to the feature routes. |
+| [src/auth](src/auth) | Accounts, register/login, session checks and password hashing. |
+| [src/pages](src/pages) | Create, share and publish pages; check page permissions. |
+| [src/blocks](src/blocks) | Create, validate, move, restore and search content blocks. |
+| [src/images](src/images) | Upload and serve images using page permissions. |
+| [src/shared](src/shared) | Environment settings, database connection and shared HTTP errors. |
+| [src/shared/schema.sql](src/shared/schema.sql) | SQLite tables and indexes. The API logic is JavaScript. |
+| [test](test) | HTTP regression test for the main flows. |
 
 ## API quick guide
 

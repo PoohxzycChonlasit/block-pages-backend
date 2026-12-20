@@ -1,5 +1,5 @@
 const { randomUUID } = require("node:crypto");
-const { assert, str } = require("./http");
+const { assert, str } = require("../shared/http");
 function registerPageRoutes({ app, auth, page, permit, tree, all, get, run }) {
   app.post("/pages", auth, (req, res) => {
     const id = randomUUID(),
