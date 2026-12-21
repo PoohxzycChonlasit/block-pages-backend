@@ -1,11 +1,13 @@
 const { assert } = require('../shared/http');
 const MAX_NESTING_DEPTH = 3;
+
 function createBlockTree({ get, all, run }) {
   const block = (id) => {
     const b = get('SELECT * FROM blocks WHERE id=?', id);
     assert(b, 404, 'Block not found');
     return b;
   };
+
   const output = (b) => ({
     id: b.id,
     page: b.page,
@@ -19,6 +21,7 @@ function createBlockTree({ get, all, run }) {
     },
     version: b.version
   });
+
   const record = (id, u, b, a) =>
     run(
       'INSERT INTO history(bid,uid,at,before,after) VALUES(?,?,?,?,?)',
@@ -28,6 +31,7 @@ function createBlockTree({ get, all, run }) {
       b ? JSON.stringify(output(b)) : null,
       a ? JSON.stringify(output(a)) : null
     );
+
   const ordered = (p, parent) => {
     const rows = all(
       'SELECT * FROM blocks WHERE page=? AND parent IS ? AND deleted IS NULL',
@@ -44,13 +48,16 @@ function createBlockTree({ get, all, run }) {
     assert(out.length === rows.length, 500, 'Invalid ordering');
     return out;
   };
+
   const tree = (p, parent = null) =>
     ordered(p, parent).map((b) => ({ ...output(b), children: tree(p, b.id) }));
+
   const descend = (b) =>
     all(
       'WITH RECURSIVE sub(id) AS (SELECT ? UNION ALL SELECT b.id FROM blocks b JOIN sub ON b.parent=sub.id WHERE b.deleted IS NULL) SELECT * FROM blocks WHERE id IN (SELECT id FROM sub)',
       b.id
     );
+
   const placement = (p, { parent = null, after = null }, skip) => {
     if (parent) {
       assert(typeof parent === 'string', 400, 'Invalid parent');
@@ -72,6 +79,7 @@ function createBlockTree({ get, all, run }) {
     }
     return { parent, after };
   };
+
   const nest = (p, parent, sub = []) => {
     let n = 0;
     for (let a = parent; a; a = block(a).parent) {
@@ -95,6 +103,7 @@ function createBlockTree({ get, all, run }) {
       );
     }
   };
+
   const follow = (p, par, prev, skip) =>
     get(
       'SELECT id FROM blocks WHERE page=? AND parent IS ? AND prev IS ? AND deleted IS NULL AND id<>?',
@@ -103,10 +112,12 @@ function createBlockTree({ get, all, run }) {
       prev,
       skip ?? ''
     );
+
   const link = (p, par, prev, id) => {
     const tail = follow(p, par, prev, id);
     if (tail) run('UPDATE blocks SET prev=? WHERE id=?', id, tail.id);
   };
+
   const unlink = (b) => {
     const tail = follow(b.page, b.parent, b.id);
     if (tail) run('UPDATE blocks SET prev=? WHERE id=?', b.prev, tail.id);
@@ -123,4 +134,5 @@ function createBlockTree({ get, all, run }) {
     unlink
   };
 }
+
 module.exports = { createBlockTree };

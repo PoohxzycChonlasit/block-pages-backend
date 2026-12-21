@@ -16,7 +16,9 @@ function createPageAccess({ get }) {
       pageRecord.id,
       user.id
     );
+
     if (permission === 'read') return Boolean(share);
+
     if (permission === 'write') return share?.role === 'editor';
     return false;
   }

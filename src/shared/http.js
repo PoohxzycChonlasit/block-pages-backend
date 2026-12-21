@@ -3,6 +3,7 @@ const assert = (ok, status, message) => {
 };
 const str = (x, n, min = 0) =>
   typeof x === 'string' && x.length >= min && x.length <= n;
+
 function errorHandler(error, _req, res, _next) {
   const status =
     error.code === 'LIMIT_FILE_SIZE'
@@ -13,4 +14,5 @@ function errorHandler(error, _req, res, _next) {
     .status(status)
     .json({ error: status === 500 ? 'Internal error' : error.message });
 }
+
 module.exports = { assert, str, errorHandler };

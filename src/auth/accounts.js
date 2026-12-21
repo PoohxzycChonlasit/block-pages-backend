@@ -15,12 +15,14 @@ function createAccounts({ get, run }) {
       400,
       'Invalid username, email or password'
     );
+
     const normalizedEmail = email.trim().toLowerCase();
     assert(
       !get('SELECT 1 FROM users WHERE email=?', normalizedEmail),
       409,
       'Email exists'
     );
+
     const id = randomUUID();
     run(
       'INSERT INTO users VALUES(?,?,?,?,?,?)',
@@ -31,6 +33,7 @@ function createAccounts({ get, run }) {
       role,
       active
     );
+
     return { id, username, email: normalizedEmail, role, active };
   }
 
@@ -65,6 +68,7 @@ function createAccounts({ get, run }) {
     const token = req
       .get('authorization')
       ?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
+
     req.u = token
       ? get(
           'SELECT u.id,u.username,u.email,u.role FROM sessions s JOIN users u ON u.id=s.uid WHERE s.token=? AND s.expiry>? AND u.active=1',
@@ -72,6 +76,7 @@ function createAccounts({ get, run }) {
           Date.now()
         )
       : null;
+
     assert(req.u, 401, 'Authentication required');
     next();
   }
@@ -93,4 +98,5 @@ function createAccounts({ get, run }) {
   }
   return { createUser, login, auth, admin, seed };
 }
+
 module.exports = { createAccounts };

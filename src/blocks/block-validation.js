@@ -1,6 +1,8 @@
 const { assert, str } = require('../shared/http');
+
 const shape = (t, d, u, old) => {
   assert(d && typeof d === 'object', 400, 'Invalid block data');
+
   switch (t) {
     case 'heading':
       assert(
@@ -9,9 +11,11 @@ const shape = (t, d, u, old) => {
         'Invalid heading'
       );
       return { level: d.level, text: d.text };
+
     case 'text':
       assert(str(d.text, 10000), 400, 'Invalid text');
       return { text: d.text };
+
     case 'post':
       assert(
         str(d.title, 200, 1) &&
@@ -29,6 +33,7 @@ const shape = (t, d, u, old) => {
         author: old?.author ?? u.username,
         createdAt: old?.createdAt ?? new Date().toISOString()
       };
+
     case 'image':
       assert(
         str(d.alt ?? '', 500) && str(d.caption ?? '', 1000),
@@ -36,6 +41,7 @@ const shape = (t, d, u, old) => {
         'Invalid caption or alt'
       );
       return { alt: d.alt ?? '', caption: d.caption ?? '' };
+
     case 'checklist':
       assert(
         Array.isArray(d.items) &&
@@ -47,6 +53,7 @@ const shape = (t, d, u, old) => {
         'Invalid checklist'
       );
       return { items: d.items.map(({ text, done }) => ({ text, done })) };
+
     case 'toggle':
       assert(
         str(d.title, 200, 1) && typeof d.collapsed === 'boolean',
@@ -58,4 +65,5 @@ const shape = (t, d, u, old) => {
       assert(false, 400, 'Unknown block type');
   }
 };
+
 module.exports = { shape };

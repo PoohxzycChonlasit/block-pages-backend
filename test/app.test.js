@@ -5,10 +5,12 @@ const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { once } = require('node:events');
 const { create } = require('../src/app');
+
 test('real HTTP: accounts, permissions, ordering, image persistence, conflict, history and recovery', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'block-pages-test-')),
     file = join(dir, 'app.sqlite');
   let instance, server, base;
+
   async function start() {
     instance = create(file);
     instance.seed({
@@ -26,6 +28,7 @@ test('real HTTP: accounts, permissions, ordering, image persistence, conflict, h
     await once(server, 'listening');
     base = 'http://127.0.0.1:' + server.address().port;
   }
+
   async function stop() {
     if (server) {
       await new Promise((a, b) => server.close((e) => (e ? b(e) : a())));
@@ -33,11 +36,13 @@ test('real HTTP: accounts, permissions, ordering, image persistence, conflict, h
       instance.db.close();
     }
   }
+
   await start();
   t.after(async () => {
     await stop();
     rmSync(dir, { recursive: true, force: true });
   });
+
   async function call(p, method = 'GET', tok, body, expected = 200) {
     const form = body instanceof FormData;
     const r = await fetch(base + p, {
@@ -55,21 +60,25 @@ test('real HTTP: accounts, permissions, ordering, image persistence, conflict, h
     assert.equal(r.status, expected, p + ' ' + JSON.stringify(d));
     return d;
   }
+
   const log = (email, password) =>
     call('/login', 'POST', null, { email, password });
   const a = await log('admin@example.test', 'admin-test-only'),
     e = await log('editor@example.test', 'editor-test-only'),
     v = await log('viewer@example.test', 'viewer-test-only');
+
   const pin = {
     username: 'Fresh User',
     email: 'fresh@example.test',
     password: 'freshpass-123'
   };
+
   const fresh = await call('/register', 'POST', null, pin, 201);
   await call('/register', 'POST', null, pin, 409);
   await call('/login', 'POST', null, pin, 401);
   await call('/users/' + fresh.id, 'PATCH', a.token, { active: true });
   await log(pin.email, pin.password);
+
   const p = await call(
     '/pages',
     'POST',
@@ -89,6 +98,7 @@ test('real HTTP: accounts, permissions, ordering, image persistence, conflict, h
     role: 'viewer'
   });
   await call('/pages/' + p.id, 'GET', v.token);
+
   const add = (type, data, pos = {}, tok = e.token, status = 201) =>
     call(
       '/pages/' + p.id + '/blocks',
@@ -99,6 +109,7 @@ test('real HTTP: accounts, permissions, ordering, image persistence, conflict, h
     );
   await add('heading', { level: 4, text: 'bad' }, {}, e.token, 400);
   await add('text', { text: 'cannot edit' }, {}, v.token, 403);
+
   const tog = await add('toggle', { title: 'Topic', collapsed: false });
   const h = await add(
     'heading',
@@ -109,6 +120,7 @@ test('real HTTP: accounts, permissions, ordering, image persistence, conflict, h
   await add('post', { title: 'Post', body: 'content', tags: ['tag'] });
   await add('checklist', { items: [{ text: 'a', done: false }] });
   assert.equal((await call('/search?q=needle', 'GET', v.token)).length, 1);
+
   await call('/blocks/' + x.id, 'PATCH', e.token, {
     version: 1,
     data: { text: 'changed needle' }
@@ -127,6 +139,7 @@ test('real HTTP: accounts, permissions, ordering, image persistence, conflict, h
     { version: 1, parent: tog.id },
     400
   );
+
   let moved = await call('/blocks/' + tog.id + '/move', 'POST', e.token, {
     version: 1,
     page: p2.id
@@ -156,6 +169,7 @@ test('real HTTP: accounts, permissions, ordering, image persistence, conflict, h
   assert.ok(
     (await call('/blocks/' + tog.id + '/history', 'GET', e.token)).length >= 4
   );
+
   const png = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+Xf1sAAAAASUVORK5CYII=',
     'base64'
@@ -167,7 +181,9 @@ test('real HTTP: accounts, permissions, ordering, image persistence, conflict, h
   const uri = img.data.url;
   assert.deepEqual(await call(uri, 'GET', v.token), png);
   await call(uri, 'GET', null, null, 401);
+
   await stop();
+
   await start();
   assert.deepEqual(await call(uri, 'GET', v.token), png);
   await call('/pages/' + p.id, 'PATCH', e.token, { published: true });

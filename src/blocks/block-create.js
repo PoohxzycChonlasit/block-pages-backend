@@ -1,5 +1,6 @@
 const { randomUUID } = require('node:crypto');
 const { shape } = require('./block-validation');
+
 function createBlockWriter({
   atom,
   page,
@@ -38,4 +39,5 @@ function createBlockWriter({
   }
   return add;
 }
+
 module.exports = { createBlockWriter };

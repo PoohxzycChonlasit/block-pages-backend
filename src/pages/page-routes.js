@@ -1,5 +1,6 @@
 const { randomUUID } = require('node:crypto');
 const { assert, str } = require('../shared/http');
+
 function registerPageRoutes({ app, auth, page, permit, tree, all, get, run }) {
   app.post('/pages', auth, (req, res) => {
     const id = randomUUID(),
@@ -8,6 +9,7 @@ function registerPageRoutes({ app, auth, page, permit, tree, all, get, run }) {
     run('INSERT INTO pages(id,title,owner) VALUES(?,?,?)', id, title, req.u.id);
     res.status(201).json(page(id));
   });
+
   app.get('/pages', auth, (req, res) => {
     const limit = Number(req.query.limit ?? 20),
       offset = Number(req.query.offset ?? 0);
@@ -30,15 +32,18 @@ function registerPageRoutes({ app, auth, page, permit, tree, all, get, run }) {
     );
     res.json({ items: result, limit, offset });
   });
+
   app.get('/pages/:id', auth, (req, res) => {
     const p = permit(req, page(req.params.id), 'read');
     res.json({ ...p, blocks: tree(p.id) });
   });
+
   app.get('/published/:id', (req, res) => {
     const p = page(req.params.id);
     assert(p.published, 404, 'Not published');
     res.json({ id: p.id, title: p.title, blocks: tree(p.id) });
   });
+
   app.patch('/pages/:id', auth, (req, res) => {
     const p = permit(req, page(req.params.id), 'owner');
     const { title = p.title, published = !!p.published } = req.body ?? {};
@@ -55,11 +60,13 @@ function registerPageRoutes({ app, auth, page, permit, tree, all, get, run }) {
     );
     res.json(page(p.id));
   });
+
   app.delete('/pages/:id', auth, (req, res) => {
     const p = permit(req, page(req.params.id), 'owner');
     run('DELETE FROM pages WHERE id=?', p.id);
     res.sendStatus(204);
   });
+
   app.put('/pages/:id/shares/:uid', auth, (req, res) => {
     const p = permit(req, page(req.params.id), 'owner');
     const { uid } = req.params,
@@ -79,10 +86,12 @@ function registerPageRoutes({ app, auth, page, permit, tree, all, get, run }) {
     );
     res.json({ uid, role });
   });
+
   app.delete('/pages/:id/shares/:uid', auth, (req, res) => {
     const p = permit(req, page(req.params.id), 'owner');
     run('DELETE FROM shares WHERE page=? AND uid=?', p.id, req.params.uid);
     res.sendStatus(204);
   });
 }
+
 module.exports = { registerPageRoutes };

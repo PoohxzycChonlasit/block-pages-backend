@@ -16,10 +16,13 @@ function create(dbFile) {
   const accounts = createAccounts(database);
   const access = createPageAccess(database);
   const blocks = createBlockTree(database);
+
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '256kb' }));
+
   app.get('/health', (_req, res) => res.json({ ok: true }));
+
   const dependencies = { app, ...database, ...accounts, ...access, ...blocks };
   registerAccountRoutes(dependencies);
   registerPageRoutes(dependencies);
@@ -27,6 +30,7 @@ function create(dbFile) {
   registerBlockRoutes({ ...dependencies, addBlock });
   registerImageRoutes({ ...dependencies, addBlock });
   app.use(errorHandler);
+
   return {
     app,
     db: database.db,
@@ -38,6 +42,7 @@ if (require.main === module) {
   const seeding = process.argv.includes('--seed');
   const { dbPath, host, port } = readConfig(process.env, { seeding });
   const { app, db, seed } = create(dbPath);
+
   if (seeding) {
     console.log(seed().map(({ email, role }) => ({ email, role })));
     db.close();
@@ -45,4 +50,5 @@ if (require.main === module) {
     app.listen(port, host, () => console.log('Block Pages API listening'));
   }
 }
+
 module.exports = { create };

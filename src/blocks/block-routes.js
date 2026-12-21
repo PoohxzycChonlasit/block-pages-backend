@@ -5,6 +5,7 @@ const version = (req, b) => {
   assert(Number.isInteger(req.body?.version), 400, 'Version required');
   assert(req.body.version === b.version, 409, 'Block changed; reload');
 };
+
 function registerBlockRoutes({
   app,
   addBlock,
@@ -30,6 +31,7 @@ function registerBlockRoutes({
     assert(type !== 'image', 400, 'Use the image upload endpoint');
     res.status(201).json(addBlock(req, type, data));
   });
+
   app.patch('/blocks/:id', auth, (req, res) =>
     res.json(
       atom(() => {
@@ -49,6 +51,7 @@ function registerBlockRoutes({
       })
     )
   );
+
   app.post('/blocks/:id/move', auth, (req, res) =>
     res.json(
       atom(() => {
@@ -80,6 +83,7 @@ function registerBlockRoutes({
       })
     )
   );
+
   app.delete('/blocks/:id', auth, (req, res) => {
     atom(() => {
       const b = block(req.params.id);
@@ -87,6 +91,7 @@ function registerBlockRoutes({
       assert(!b.deleted, 404, 'Deleted block');
       version(req, b);
       unlink(b);
+
       const now = Date.now();
       for (const x of descend(b)) {
         run(
@@ -100,6 +105,7 @@ function registerBlockRoutes({
     });
     res.sendStatus(204);
   });
+
   app.post('/blocks/:id/restore', auth, (req, res) =>
     res.json(
       atom(() => {
@@ -145,6 +151,7 @@ function registerBlockRoutes({
       })
     )
   );
+
   app.get('/blocks/:id/history', auth, (req, res) => {
     const b = block(req.params.id);
     const p = page(b.page);
@@ -171,6 +178,7 @@ function registerBlockRoutes({
         )
     );
   });
+
   app.get('/search', auth, (req, res) => {
     const s = req.query.q;
     assert(str(s, 100, 1), 400, 'Invalid search term');
@@ -184,4 +192,5 @@ function registerBlockRoutes({
     res.json(rows.map(output));
   });
 }
+
 module.exports = { registerBlockRoutes };

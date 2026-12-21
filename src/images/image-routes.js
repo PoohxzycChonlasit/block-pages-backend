@@ -1,6 +1,7 @@
 const multer = require('multer');
 const { assert } = require('../shared/http');
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
 function registerImageRoutes({
   app,
   auth,
@@ -14,6 +15,7 @@ function registerImageRoutes({
     storage: multer.memoryStorage(),
     limits: { fileSize: MAX_IMAGE_BYTES, files: 1, fields: 4, fieldSize: 2048 }
   });
+
   app.post(
     '/pages/:id/images',
     auth,
@@ -41,6 +43,7 @@ function registerImageRoutes({
         .json(addBlock(req, 'image', req.body, { mime, bytes: a }));
     }
   );
+
   app.get(
     '/pages/:id/images/:bid',
     (req, res, n) => {
@@ -70,4 +73,5 @@ function registerImageRoutes({
     }
   );
 }
+
 module.exports = { registerImageRoutes };
