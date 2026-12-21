@@ -256,6 +256,63 @@ test('real HTTP: accounts, permissions, ordering, image persistence, conflict, h
     }
   );
 
+  await t.test(
+    'restore rejects a subtree if the parent moved too deep',
+    async () => {
+      const page = await call(
+        '/pages',
+        'POST',
+        e.token,
+        { title: 'Restore depth test' },
+        201
+      );
+      const pageUrl = '/pages/' + page.id;
+      const addToggle = (title, parent = null) =>
+        call(
+          pageUrl + '/blocks',
+          'POST',
+          e.token,
+          { type: 'toggle', data: { title, collapsed: false }, parent },
+          201
+        );
+      const originalParent = await addToggle('Original parent');
+      const removed = await addToggle('Removed subtree', originalParent.id);
+      await addToggle('Child inside removed subtree', removed.id);
+      const outer = await addToggle('Outer');
+      const inner = await addToggle('Inner', outer.id);
+
+      await call(
+        '/blocks/' + removed.id,
+        'DELETE',
+        e.token,
+        { version: removed.version },
+        204
+      );
+      const moved = await call(
+        '/blocks/' + originalParent.id + '/move',
+        'POST',
+        e.token,
+        {
+          version: originalParent.version,
+          parent: inner.id
+        }
+      );
+      const restoreUrl = '/blocks/' + removed.id + '/restore';
+      await call(restoreUrl, 'POST', e.token, null, 400);
+      const current = await call(pageUrl, 'GET', e.token);
+      assert.deepEqual(current.blocks[0].children[0].children[0].children, []);
+
+      await call('/blocks/' + originalParent.id + '/move', 'POST', e.token, {
+        version: moved.version,
+        parent: null
+      });
+      await call(restoreUrl, 'POST', e.token);
+      const restored = await call(pageUrl, 'GET', e.token);
+      assert.equal(restored.blocks[0].children[0].id, removed.id);
+      assert.equal(restored.blocks[0].children[0].children.length, 1);
+    }
+  );
+
   const png = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+Xf1sAAAAASUVORK5CYII=',
     'base64'

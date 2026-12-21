@@ -155,6 +155,7 @@ function registerBlockRoutes({
           409,
           'Original subtree unavailable'
         );
+        nest(b.page, b.parent, [b, ...rows.filter((row) => row.id !== b.id)]);
         link(b.page, b.parent, after, b.id);
         run('UPDATE blocks SET prev=? WHERE id=?', after, b.id);
         for (const x of rows) {
