@@ -1,0 +1,7 @@
+package-lock.json
+.env
+.env.*
+data/
+coverage/
+*.sqlite*
+*.db*

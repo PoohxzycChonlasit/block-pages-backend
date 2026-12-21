@@ -1,5 +1,5 @@
-const { randomUUID } = require("node:crypto");
-const { shape } = require("./block-validation");
+const { randomUUID } = require('node:crypto');
+const { shape } = require('./block-validation');
 function createBlockWriter({
   atom,
   page,
@@ -10,27 +10,27 @@ function createBlockWriter({
   link,
   block,
   record,
-  output,
+  output
 }) {
   function add(req, type, data, file) {
     return atom(() => {
-      const p = permit(req, page(req.params.id), "write"),
+      const p = permit(req, page(req.params.id), 'write'),
         id = randomUUID();
       const { parent, after } = placement(p.id, req.body ?? {});
       nest(p.id, parent);
       const parsed = shape(type, data, req.u);
       run(
-        "INSERT INTO blocks(id,page,parent,prev,type,data) VALUES(?,?,?,?,?,?)",
+        'INSERT INTO blocks(id,page,parent,prev,type,data) VALUES(?,?,?,?,?,?)',
         id,
         p.id,
         parent,
         after,
         type,
-        JSON.stringify(parsed),
+        JSON.stringify(parsed)
       );
       link(p.id, parent, after, id);
       if (file)
-        run("INSERT INTO assets VALUES(?,?,?)", id, file.mime, file.bytes);
+        run('INSERT INTO assets VALUES(?,?,?)', id, file.mime, file.bytes);
       const b = block(id);
       record(id, req.u, null, b);
       return output(b);

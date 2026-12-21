@@ -1,14 +1,14 @@
-const { randomUUID } = require("node:crypto");
-const { assert, str } = require("../shared/http");
+const { randomUUID } = require('node:crypto');
+const { assert, str } = require('../shared/http');
 function registerPageRoutes({ app, auth, page, permit, tree, all, get, run }) {
-  app.post("/pages", auth, (req, res) => {
+  app.post('/pages', auth, (req, res) => {
     const id = randomUUID(),
       { title } = req.body ?? {};
-    assert(str(title, 200, 1), 400, "Invalid title");
-    run("INSERT INTO pages(id,title,owner) VALUES(?,?,?)", id, title, req.u.id);
+    assert(str(title, 200, 1), 400, 'Invalid title');
+    run('INSERT INTO pages(id,title,owner) VALUES(?,?,?)', id, title, req.u.id);
     res.status(201).json(page(id));
   });
-  app.get("/pages", auth, (req, res) => {
+  app.get('/pages', auth, (req, res) => {
     const limit = Number(req.query.limit ?? 20),
       offset = Number(req.query.offset ?? 0);
     assert(
@@ -18,70 +18,70 @@ function registerPageRoutes({ app, auth, page, permit, tree, all, get, run }) {
         Number.isSafeInteger(offset) &&
         offset >= 0,
       400,
-      "Invalid pagination",
+      'Invalid pagination'
     );
     const result = all(
-      "SELECT * FROM pages p WHERE ?=1 OR owner=? OR EXISTS (SELECT 1 FROM shares s WHERE s.page=p.id AND s.uid=?) ORDER BY id LIMIT ? OFFSET ?",
-      +(req.u.role === "admin"),
+      'SELECT * FROM pages p WHERE ?=1 OR owner=? OR EXISTS (SELECT 1 FROM shares s WHERE s.page=p.id AND s.uid=?) ORDER BY id LIMIT ? OFFSET ?',
+      +(req.u.role === 'admin'),
       req.u.id,
       req.u.id,
       limit,
-      offset,
+      offset
     );
     res.json({ items: result, limit, offset });
   });
-  app.get("/pages/:id", auth, (req, res) => {
-    const p = permit(req, page(req.params.id), "read");
+  app.get('/pages/:id', auth, (req, res) => {
+    const p = permit(req, page(req.params.id), 'read');
     res.json({ ...p, blocks: tree(p.id) });
   });
-  app.get("/published/:id", (req, res) => {
+  app.get('/published/:id', (req, res) => {
     const p = page(req.params.id);
-    assert(p.published, 404, "Not published");
+    assert(p.published, 404, 'Not published');
     res.json({ id: p.id, title: p.title, blocks: tree(p.id) });
   });
-  app.patch("/pages/:id", auth, (req, res) => {
-    const p = permit(req, page(req.params.id), "owner");
+  app.patch('/pages/:id', auth, (req, res) => {
+    const p = permit(req, page(req.params.id), 'owner');
     const { title = p.title, published = !!p.published } = req.body ?? {};
     assert(
-      str(title, 200, 1) && typeof published === "boolean",
+      str(title, 200, 1) && typeof published === 'boolean',
       400,
-      "Invalid page fields",
+      'Invalid page fields'
     );
     run(
-      "UPDATE pages SET title=?,published=? WHERE id=?",
+      'UPDATE pages SET title=?,published=? WHERE id=?',
       title,
       +published,
-      p.id,
+      p.id
     );
     res.json(page(p.id));
   });
-  app.delete("/pages/:id", auth, (req, res) => {
-    const p = permit(req, page(req.params.id), "owner");
-    run("DELETE FROM pages WHERE id=?", p.id);
+  app.delete('/pages/:id', auth, (req, res) => {
+    const p = permit(req, page(req.params.id), 'owner');
+    run('DELETE FROM pages WHERE id=?', p.id);
     res.sendStatus(204);
   });
-  app.put("/pages/:id/shares/:uid", auth, (req, res) => {
-    const p = permit(req, page(req.params.id), "owner");
+  app.put('/pages/:id/shares/:uid', auth, (req, res) => {
+    const p = permit(req, page(req.params.id), 'owner');
     const { uid } = req.params,
       { role } = req.body ?? {};
     assert(
-      get("SELECT 1 FROM users WHERE id=? AND active=1", uid) &&
+      get('SELECT 1 FROM users WHERE id=? AND active=1', uid) &&
         uid !== p.owner,
       400,
-      "Invalid user",
+      'Invalid user'
     );
-    assert(["editor", "viewer"].includes(role), 400, "Invalid share role");
+    assert(['editor', 'viewer'].includes(role), 400, 'Invalid share role');
     run(
-      "INSERT INTO shares VALUES(?,?,?) ON CONFLICT(page,uid) DO UPDATE SET role=excluded.role",
+      'INSERT INTO shares VALUES(?,?,?) ON CONFLICT(page,uid) DO UPDATE SET role=excluded.role',
       p.id,
       uid,
-      role,
+      role
     );
     res.json({ uid, role });
   });
-  app.delete("/pages/:id/shares/:uid", auth, (req, res) => {
-    const p = permit(req, page(req.params.id), "owner");
-    run("DELETE FROM shares WHERE page=? AND uid=?", p.id, req.params.uid);
+  app.delete('/pages/:id/shares/:uid', auth, (req, res) => {
+    const p = permit(req, page(req.params.id), 'owner');
+    run('DELETE FROM shares WHERE page=? AND uid=?', p.id, req.params.uid);
     res.sendStatus(204);
   });
 }

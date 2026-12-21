@@ -1,30 +1,30 @@
-const { test } = require("node:test");
-const assert = require("node:assert/strict");
-const { mkdtempSync, rmSync } = require("node:fs");
-const { tmpdir } = require("node:os");
-const { join } = require("node:path");
-const { once } = require("node:events");
-const { create } = require("../app");
-test("real HTTP: accounts, permissions, ordering, image persistence, conflict, history and recovery", async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), "block-pages-test-")),
-    file = join(dir, "app.sqlite");
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { mkdtempSync, rmSync } = require('node:fs');
+const { tmpdir } = require('node:os');
+const { join } = require('node:path');
+const { once } = require('node:events');
+const { create } = require('../app');
+test('real HTTP: accounts, permissions, ordering, image persistence, conflict, history and recovery', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'block-pages-test-')),
+    file = join(dir, 'app.sqlite');
   let instance, server, base;
   async function start() {
     instance = create(file);
     instance.seed({
-      DEMO_ADMIN_NAME: "Demo Admin",
-      DEMO_ADMIN_EMAIL: "admin@example.test",
-      DEMO_ADMIN_PASSWORD: "admin-test-only",
-      DEMO_EDITOR_NAME: "Demo Editor",
-      DEMO_EDITOR_EMAIL: "editor@example.test",
-      DEMO_EDITOR_PASSWORD: "editor-test-only",
-      DEMO_VIEWER_NAME: "Demo Viewer",
-      DEMO_VIEWER_EMAIL: "viewer@example.test",
-      DEMO_VIEWER_PASSWORD: "viewer-test-only",
+      DEMO_ADMIN_NAME: 'Demo Admin',
+      DEMO_ADMIN_EMAIL: 'admin@example.test',
+      DEMO_ADMIN_PASSWORD: 'admin-test-only',
+      DEMO_EDITOR_NAME: 'Demo Editor',
+      DEMO_EDITOR_EMAIL: 'editor@example.test',
+      DEMO_EDITOR_PASSWORD: 'editor-test-only',
+      DEMO_VIEWER_NAME: 'Demo Viewer',
+      DEMO_VIEWER_EMAIL: 'viewer@example.test',
+      DEMO_VIEWER_PASSWORD: 'viewer-test-only'
     });
-    server = instance.app.listen(0, "127.0.0.1");
-    await once(server, "listening");
-    base = "http://127.0.0.1:" + server.address().port;
+    server = instance.app.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    base = 'http://127.0.0.1:' + server.address().port;
   }
   async function stop() {
     if (server) {
@@ -38,142 +38,142 @@ test("real HTTP: accounts, permissions, ordering, image persistence, conflict, h
     await stop();
     rmSync(dir, { recursive: true, force: true });
   });
-  async function call(p, method = "GET", tok, body, expected = 200) {
+  async function call(p, method = 'GET', tok, body, expected = 200) {
     const form = body instanceof FormData;
     const r = await fetch(base + p, {
       method,
       headers: {
-        ...(tok ? { authorization: "Bearer " + tok } : {}),
-        ...(body && !form ? { "content-type": "application/json" } : {}),
+        ...(tok ? { authorization: 'Bearer ' + tok } : {}),
+        ...(body && !form ? { 'content-type': 'application/json' } : {})
       },
-      body: form ? body : body ? JSON.stringify(body) : undefined,
+      body: form ? body : body ? JSON.stringify(body) : undefined
     });
-    const type = r.headers.get("content-type") ?? "";
-    const d = type.includes("json")
+    const type = r.headers.get('content-type') ?? '';
+    const d = type.includes('json')
       ? await r.json()
       : Buffer.from(await r.arrayBuffer());
-    assert.equal(r.status, expected, p + " " + JSON.stringify(d));
+    assert.equal(r.status, expected, p + ' ' + JSON.stringify(d));
     return d;
   }
   const log = (email, password) =>
-    call("/login", "POST", null, { email, password });
-  const a = await log("admin@example.test", "admin-test-only"),
-    e = await log("editor@example.test", "editor-test-only"),
-    v = await log("viewer@example.test", "viewer-test-only");
+    call('/login', 'POST', null, { email, password });
+  const a = await log('admin@example.test', 'admin-test-only'),
+    e = await log('editor@example.test', 'editor-test-only'),
+    v = await log('viewer@example.test', 'viewer-test-only');
   const pin = {
-    username: "Fresh User",
-    email: "fresh@example.test",
-    password: "freshpass-123",
+    username: 'Fresh User',
+    email: 'fresh@example.test',
+    password: 'freshpass-123'
   };
-  const fresh = await call("/register", "POST", null, pin, 201);
-  await call("/register", "POST", null, pin, 409);
-  await call("/login", "POST", null, pin, 401);
-  await call("/users/" + fresh.id, "PATCH", a.token, { active: true });
+  const fresh = await call('/register', 'POST', null, pin, 201);
+  await call('/register', 'POST', null, pin, 409);
+  await call('/login', 'POST', null, pin, 401);
+  await call('/users/' + fresh.id, 'PATCH', a.token, { active: true });
   await log(pin.email, pin.password);
   const p = await call(
-    "/pages",
-    "POST",
+    '/pages',
+    'POST',
     e.token,
-    { title: "Private test page" },
-    201,
+    { title: 'Private test page' },
+    201
   );
   const p2 = await call(
-    "/pages",
-    "POST",
+    '/pages',
+    'POST',
     e.token,
-    { title: "Second test page" },
-    201,
+    { title: 'Second test page' },
+    201
   );
-  await call("/pages/" + p.id, "GET", v.token, null, 403);
-  await call("/pages/" + p.id + "/shares/" + v.id, "PUT", e.token, {
-    role: "viewer",
+  await call('/pages/' + p.id, 'GET', v.token, null, 403);
+  await call('/pages/' + p.id + '/shares/' + v.id, 'PUT', e.token, {
+    role: 'viewer'
   });
-  await call("/pages/" + p.id, "GET", v.token);
+  await call('/pages/' + p.id, 'GET', v.token);
   const add = (type, data, pos = {}, tok = e.token, status = 201) =>
     call(
-      "/pages/" + p.id + "/blocks",
-      "POST",
+      '/pages/' + p.id + '/blocks',
+      'POST',
       tok,
       { type, data, ...pos },
-      status,
+      status
     );
-  await add("heading", { level: 4, text: "bad" }, {}, e.token, 400);
-  await add("text", { text: "cannot edit" }, {}, v.token, 403);
-  const tog = await add("toggle", { title: "Topic", collapsed: false });
+  await add('heading', { level: 4, text: 'bad' }, {}, e.token, 400);
+  await add('text', { text: 'cannot edit' }, {}, v.token, 403);
+  const tog = await add('toggle', { title: 'Topic', collapsed: false });
   const h = await add(
-    "heading",
-    { level: 1, text: "nested" },
-    { parent: tog.id },
+    'heading',
+    { level: 1, text: 'nested' },
+    { parent: tog.id }
   );
-  const x = await add("text", { text: "visible needle" }, { after: tog.id });
-  await add("post", { title: "Post", body: "content", tags: ["tag"] });
-  await add("checklist", { items: [{ text: "a", done: false }] });
-  assert.equal((await call("/search?q=needle", "GET", v.token)).length, 1);
-  await call("/blocks/" + x.id, "PATCH", e.token, {
+  const x = await add('text', { text: 'visible needle' }, { after: tog.id });
+  await add('post', { title: 'Post', body: 'content', tags: ['tag'] });
+  await add('checklist', { items: [{ text: 'a', done: false }] });
+  assert.equal((await call('/search?q=needle', 'GET', v.token)).length, 1);
+  await call('/blocks/' + x.id, 'PATCH', e.token, {
     version: 1,
-    data: { text: "changed needle" },
+    data: { text: 'changed needle' }
   });
   await call(
-    "/blocks/" + x.id,
-    "PATCH",
+    '/blocks/' + x.id,
+    'PATCH',
     e.token,
-    { version: 1, data: { text: "obsolete" } },
-    409,
+    { version: 1, data: { text: 'obsolete' } },
+    409
   );
   await call(
-    "/blocks/" + tog.id + "/move",
-    "POST",
+    '/blocks/' + tog.id + '/move',
+    'POST',
     e.token,
     { version: 1, parent: tog.id },
-    400,
+    400
   );
-  let moved = await call("/blocks/" + tog.id + "/move", "POST", e.token, {
+  let moved = await call('/blocks/' + tog.id + '/move', 'POST', e.token, {
     version: 1,
-    page: p2.id,
+    page: p2.id
   });
   assert.deepEqual(
-    (await call("/pages/" + p2.id, "GET", e.token)).blocks[0].children.map(
-      (q) => q.id,
+    (await call('/pages/' + p2.id, 'GET', e.token)).blocks[0].children.map(
+      (q) => q.id
     ),
-    [h.id],
+    [h.id]
   );
   await call(
-    "/blocks/" + tog.id,
-    "DELETE",
+    '/blocks/' + tog.id,
+    'DELETE',
     e.token,
     { version: moved.version },
-    204,
+    204
   );
   assert.equal(
-    (await call("/pages/" + p2.id, "GET", e.token)).blocks.length,
-    0,
+    (await call('/pages/' + p2.id, 'GET', e.token)).blocks.length,
+    0
   );
-  await call("/blocks/" + tog.id + "/restore", "POST", e.token);
+  await call('/blocks/' + tog.id + '/restore', 'POST', e.token);
   assert.equal(
-    (await call("/pages/" + p2.id, "GET", e.token)).blocks[0].children[0].id,
-    h.id,
+    (await call('/pages/' + p2.id, 'GET', e.token)).blocks[0].children[0].id,
+    h.id
   );
   assert.ok(
-    (await call("/blocks/" + tog.id + "/history", "GET", e.token)).length >= 4,
+    (await call('/blocks/' + tog.id + '/history', 'GET', e.token)).length >= 4
   );
   const png = Buffer.from(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+Xf1sAAAAASUVORK5CYII=",
-    "base64",
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+Xf1sAAAAASUVORK5CYII=',
+    'base64'
   );
   const f = new FormData();
-  f.set("image", new Blob([png], { type: "image/png" }), "sample.png");
-  f.set("alt", "test");
-  const img = await call("/pages/" + p.id + "/images", "POST", e.token, f, 201);
+  f.set('image', new Blob([png], { type: 'image/png' }), 'sample.png');
+  f.set('alt', 'test');
+  const img = await call('/pages/' + p.id + '/images', 'POST', e.token, f, 201);
   const uri = img.data.url;
-  assert.deepEqual(await call(uri, "GET", v.token), png);
-  await call(uri, "GET", null, null, 401);
+  assert.deepEqual(await call(uri, 'GET', v.token), png);
+  await call(uri, 'GET', null, null, 401);
   await stop();
   await start();
-  assert.deepEqual(await call(uri, "GET", v.token), png);
-  await call("/pages/" + p.id, "PATCH", e.token, { published: true });
-  await call("/published/" + p.id);
+  assert.deepEqual(await call(uri, 'GET', v.token), png);
+  await call('/pages/' + p.id, 'PATCH', e.token, { published: true });
+  await call('/published/' + p.id);
   assert.deepEqual(await call(uri), png);
-  await call("/pages/" + p.id, "PATCH", e.token, { published: false });
-  await call("/published/" + p.id, "GET", null, null, 404);
-  await call(uri, "GET", null, null, 401);
+  await call('/pages/' + p.id, 'PATCH', e.token, { published: false });
+  await call('/published/' + p.id, 'GET', null, null, 404);
+  await call(uri, 'GET', null, null, 401);
 });
