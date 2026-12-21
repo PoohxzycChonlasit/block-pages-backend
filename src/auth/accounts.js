@@ -64,6 +64,10 @@ function createAccounts({ get, run }) {
     return { token, id: user.id, role: user.role };
   }
 
+  function logout(sessionToken) {
+    run('DELETE FROM sessions WHERE token=?', sessionToken);
+  }
+
   function auth(req, _res, next) {
     const token = req
       .get('authorization')
@@ -78,6 +82,7 @@ function createAccounts({ get, run }) {
       : null;
 
     assert(req.u, 401, 'Authentication required');
+    req.sessionToken = token;
     next();
   }
 
@@ -96,7 +101,8 @@ function createAccounts({ get, run }) {
       );
     });
   }
-  return { createUser, login, auth, admin, seed };
+
+  return { createUser, login, logout, auth, admin, seed };
 }
 
 module.exports = { createAccounts };

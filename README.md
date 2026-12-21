@@ -56,6 +56,7 @@ Use JSON bodies and `Authorization: Bearer <token>` on non-public API calls exce
 | GET /health                   | Health check                                                                                                      |
 | POST /register                | `{"username":"Demo User","email":"new@example.test","password":"example-only-1"}`; inactive                       |
 | POST /login                   | `{"email":"<your demo editor email>","password":"<your demo password>"}` → token and user ID                      |
+| POST /logout                  | Revokes only the current bearer token; responds with 204                                                          |
 | GET /users                    | Admin-only                                                                                                        |
 | PATCH /users/:id              | Admin-only, e.g. `{"active":true}`; username and email can also be changed                                        |
 | DELETE /users/:id             | Admin-only; deletes the ordinary user and their pages                                                             |

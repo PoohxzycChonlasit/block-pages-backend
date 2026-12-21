@@ -3,9 +3,9 @@ const MAX_NESTING_DEPTH = 3;
 
 function createBlockTree({ get, all, run }) {
   const block = (id) => {
-    const b = get('SELECT * FROM blocks WHERE id=?', id);
-    assert(b, 404, 'Block not found');
-    return b;
+    const blockRow = get('SELECT * FROM blocks WHERE id=?', id);
+    assert(blockRow, 404, 'Block not found');
+    return blockRow;
   };
 
   const output = (b) => ({
@@ -22,35 +22,42 @@ function createBlockTree({ get, all, run }) {
     version: b.version
   });
 
-  const record = (id, u, b, a) =>
+  const record = (blockId, user, before, after) =>
     run(
       'INSERT INTO history(bid,uid,at,before,after) VALUES(?,?,?,?,?)',
-      id,
-      u.id,
+      blockId,
+      user.id,
       new Date().toISOString(),
-      b ? JSON.stringify(output(b)) : null,
-      a ? JSON.stringify(output(a)) : null
+      before ? JSON.stringify(output(before)) : null,
+      after ? JSON.stringify(output(after)) : null
     );
 
-  const ordered = (p, parent) => {
+  const ordered = (pageId, parentId) => {
     const rows = all(
       'SELECT * FROM blocks WHERE page=? AND parent IS ? AND deleted IS NULL',
-      p,
-      parent
+      pageId,
+      parentId
     );
-    const byPrev = new Map(rows.map((b) => [b.prev, b]));
-    let z = byPrev.get(null),
-      out = [];
-    while (z && out.length < rows.length) {
-      out.push(z);
-      z = byPrev.get(z.id);
+
+    // The first sibling has no predecessor. Each sibling points to the one before it.
+    const byPredecessor = new Map(rows.map((row) => [row.prev, row]));
+    const siblings = [];
+    let current = byPredecessor.get(null);
+
+    while (current && siblings.length < rows.length) {
+      siblings.push(current);
+      current = byPredecessor.get(current.id);
     }
-    assert(out.length === rows.length, 500, 'Invalid ordering');
-    return out;
+
+    assert(siblings.length === rows.length, 500, 'Invalid ordering');
+    return siblings;
   };
 
-  const tree = (p, parent = null) =>
-    ordered(p, parent).map((b) => ({ ...output(b), children: tree(p, b.id) }));
+  const tree = (pageId, parentId = null) =>
+    ordered(pageId, parentId).map((row) => ({
+      ...output(row),
+      children: tree(pageId, row.id)
+    }));
 
   const descend = (b) =>
     all(
@@ -68,6 +75,7 @@ function createBlockTree({ get, all, run }) {
         'Parent must be a live toggle'
       );
     }
+
     if (after) {
       assert(typeof after === 'string', 400, 'Invalid position');
       const x = block(after);
@@ -77,6 +85,7 @@ function createBlockTree({ get, all, run }) {
         'Anchor must be a live sibling'
       );
     }
+
     return { parent, after };
   };
 
@@ -122,6 +131,7 @@ function createBlockTree({ get, all, run }) {
     const tail = follow(b.page, b.parent, b.id);
     if (tail) run('UPDATE blocks SET prev=? WHERE id=?', b.prev, tail.id);
   };
+
   return {
     block,
     output,

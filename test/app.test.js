@@ -192,4 +192,15 @@ test('real HTTP: accounts, permissions, ordering, image persistence, conflict, h
   await call('/pages/' + p.id, 'PATCH', e.token, { published: false });
   await call('/published/' + p.id, 'GET', null, null, 404);
   await call(uri, 'GET', null, null, 401);
+
+  // Logging out invalidates only the token used for that request.
+  const secondEditorSession = await log(
+    'editor@example.test',
+    'editor-test-only'
+  );
+
+  await call('/logout', 'POST', null, null, 401);
+  await call('/logout', 'POST', e.token, null, 204);
+  await call('/pages', 'GET', e.token, null, 401);
+  await call('/pages', 'GET', secondEditorSession.token);
 });

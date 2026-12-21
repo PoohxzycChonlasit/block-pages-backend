@@ -6,6 +6,7 @@ function registerAccountRoutes({
   admin,
   createUser,
   login,
+  logout,
   get,
   run,
   all,
@@ -21,6 +22,11 @@ function registerAccountRoutes({
 
     const session = login(email, password);
     res.json(session);
+  });
+
+  app.post('/logout', auth, (req, res) => {
+    logout(req.sessionToken);
+    res.sendStatus(204);
   });
 
   app.get('/users', auth, admin, (_req, res) =>
