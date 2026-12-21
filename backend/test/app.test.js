@@ -68,6 +68,16 @@ test('real HTTP: accounts, permissions, ordering, image persistence, conflict, h
       assert.equal(response.status, 200);
       assert.match(await response.text(), /Swagger UI/i);
 
+      const stylesheet = await fetch(base + '/docs/swagger-ui.css');
+      assert.equal(stylesheet.status, 200);
+      assert.match(stylesheet.headers.get('content-type'), /text\/css/);
+
+      const bundle = await fetch(base + '/docs/swagger-ui-bundle.js');
+      assert.equal(bundle.status, 200);
+      assert.match(bundle.headers.get('content-type'), /javascript/);
+
+      assert.equal((await fetch(base + '/docs/index.js')).status, 404);
+
       const definition = await call('/docs/openapi.json');
       assert.match(definition.openapi, /^3\./);
       assert.ok(definition.paths['/login'].post);

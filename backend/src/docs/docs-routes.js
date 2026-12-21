@@ -1,4 +1,3 @@
-const { join } = require('node:path');
 const { getAbsoluteFSPath } = require('swagger-ui-dist');
 const { openapi } = require('./openapi');
 
@@ -8,7 +7,9 @@ function registerDocs(app) {
   app.get('/docs/openapi.json', (_req, res) => res.json(openapi));
 
   for (const name of ['swagger-ui.css', 'swagger-ui-bundle.js']) {
-    app.get('/docs/' + name, (_req, res) => res.sendFile(join(assets, name)));
+    app.get('/docs/' + name, (_req, res) =>
+      res.sendFile(name, { root: assets })
+    );
   }
 
   app.get('/docs', (req, res) => {
