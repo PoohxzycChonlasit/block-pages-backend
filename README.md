@@ -1,15 +1,20 @@
 # Block Pages
 
-A small React + Tailwind board and an Express + SQLite API for composing pages from content blocks. Built with AI assistance. This guide runs everything locally without hosting or paid services.
+An Express + SQLite API for creating, sharing and publishing pages made of blocks. The React board is an optional local demo. Built with AI assistance.
 
-| Folder                | What to look at                                      |
-| --------------------- | ---------------------------------------------------- |
-| [backend/](backend)   | API, SQL schema, Swagger and automated tests.        |
-| [frontend/](frontend) | React board for sign-in, page navigation and blocks. |
+## Try the API online
 
-Start reading the React code in [`App.jsx`](frontend/src/App.jsx). The sign-in form is in [`auth/`](frontend/src/auth), page controls and block rendering are in [`board/`](frontend/src/board), and API requests and common styles are in [`shared/`](frontend/src/shared).
+1. Open [Swagger UI](https://block-pages-backend-production.up.railway.app/docs/).
+2. In **POST /login**, select **Try it out** and sign in with a demo account shared privately.
+3. Copy the returned token into **Authorize** without the word Bearer. Then run **GET /pages** to see the pages that account can access.
 
-## 1. Start the backend
+Try **GET /health** to check whether the API is up. If **GET /pages** returns 401, sign in again and replace the token in **Authorize**. Do not share demo credentials or tokens publicly.
+
+## Run locally
+
+Start the backend first. Skip the React steps if you only need the API.
+
+### 1. Start the backend
 
 Use Node.js 24 or newer and pnpm 11.25.0. Open a terminal:
 
@@ -27,7 +32,7 @@ node --env-file=.env src/app.js
 
 Keep this terminal open. If you run the seed again, it does not reset existing passwords.
 
-## 2. Open the React board
+### 2. Open the optional React board
 
 From the repository root in a second terminal:
 
@@ -39,7 +44,7 @@ pnpm dev
 
 Open the local URL printed by Vite. Sign in with a regular demo account from your local `.env`, create a page, then add a text block. Reload the page and sign in again to check the text was saved in SQLite.
 
-## 3. Check the API
+### 3. Test the local API
 
 With the backend running, open [Swagger UI](http://localhost:3000/docs/). Expand `POST /login`, click **Try it out**, and send the email and password of a demo account. Copy the returned `token`, click **Authorize**, and paste the token without the word `Bearer`. Then try `GET /pages`.
 
@@ -48,3 +53,5 @@ For repeatable checks, run `pnpm test` from `backend/` (no `.env` needed). Run `
 If you change the API port, set `API_PROXY_TARGET` in a local `frontend/.env` using [the example](frontend/.env.example).
 
 See the [Backend guide](backend/README.md) for endpoints and permission rules.
+
+See [the testing checklist](TESTING.md) for valid, invalid and boundary cases.

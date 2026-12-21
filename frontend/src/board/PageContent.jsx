@@ -1,5 +1,6 @@
 import { Blocks } from './Blocks.jsx';
 import { ui } from '../shared/ui.js';
+import { TEXT_BLOCK_LIMIT } from './limits.js';
 
 export function PageContent({
   selectedPage,
@@ -7,9 +8,13 @@ export function PageContent({
   text,
   busy,
   error,
+  notice,
+  listFailed,
   onTextChange,
   onAddText
 }) {
+  const textTooLong = text.length > TEXT_BLOCK_LIMIT;
+
   return (
     <section
       className={ui.panel + ' grid min-h-52 min-w-0 gap-3 wrap-anywhere'}
@@ -17,7 +22,7 @@ export function PageContent({
     >
       {busy && (
         <p role="status" className={ui.hint}>
-          Working…
+          Loading...
         </p>
       )}
       {error && (
@@ -26,11 +31,21 @@ export function PageContent({
         </p>
       )}
 
+      {notice && !busy && (
+        <p
+          role="status"
+          className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900"
+        >
+          {notice}
+        </p>
+      )}
+
       {selectedPage ? (
         <>
           <h1 className={ui.title}>{selectedPage.title}</h1>
           <p className={ui.hint}>
-            {selectedPage.owner === session.id ? 'Your page' : 'Shared page'} ·{' '}
+            {selectedPage.owner === session.id ? 'Your page' : 'Shared page'}
+            {' / '}
             {selectedPage.published ? 'Published' : 'Private'}
           </p>
           {selectedPage.blocks.length > 0 ? (
@@ -49,14 +64,22 @@ export function PageContent({
                 className={ui.field + ' resize-y'}
                 value={text}
                 onChange={(event) => onTextChange(event.target.value)}
-                maxLength={10000}
+                maxLength={TEXT_BLOCK_LIMIT}
+                aria-invalid={textTooLong}
+                aria-describedby={textTooLong ? 'text-block-error' : undefined}
                 rows={3}
+                placeholder="Write a short note..."
                 required
               />
             </label>
+            {textTooLong && (
+              <p id="text-block-error" role="alert" className={ui.hint}>
+                Text blocks can have up to {TEXT_BLOCK_LIMIT} characters.
+              </p>
+            )}
             <button
               className={ui.primary + ' justify-self-start'}
-              disabled={busy || !text.trim()}
+              disabled={busy || !text.trim() || textTooLong}
             >
               Add text
             </button>
@@ -71,7 +94,9 @@ export function PageContent({
         <>
           <h1 className={ui.title}>Your board</h1>
           <p className={ui.muted}>
-            Open a page from the list or create one to get started.
+            {listFailed
+              ? 'Retry loading pages from the sidebar.'
+              : 'Create a page or select an existing one to get started.'}
           </p>
         </>
       )}
