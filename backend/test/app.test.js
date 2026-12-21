@@ -61,6 +61,25 @@ test('real HTTP: accounts, permissions, ordering, image persistence, conflict, h
     return d;
   }
 
+  await t.test(
+    'Swagger loads and documents bearer authentication',
+    async () => {
+      const response = await fetch(base + '/docs/');
+      assert.equal(response.status, 200);
+      assert.match(await response.text(), /Swagger UI/i);
+
+      const definition = await call('/docs/openapi.json');
+      assert.match(definition.openapi, /^3\./);
+      assert.ok(definition.paths['/login'].post);
+      assert.ok(definition.paths['/pages'].get);
+      assert.ok(
+        Object.values(definition.components.securitySchemes).some(
+          (scheme) => scheme.scheme === 'bearer'
+        )
+      );
+    }
+  );
+
   const log = (email, password) =>
     call('/login', 'POST', null, { email, password });
   const a = await log('admin@example.test', 'admin-test-only'),

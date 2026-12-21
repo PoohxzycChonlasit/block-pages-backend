@@ -10,6 +10,7 @@ const { createBlockTree } = require('./blocks/block-tree');
 const { registerAccountRoutes } = require('./auth/account-routes');
 const { registerPageRoutes } = require('./pages/page-routes');
 const { registerBlockRoutes } = require('./blocks/block-routes');
+const { registerDocs } = require('./docs/docs-routes');
 
 function create(dbFile) {
   const database = openDatabase(dbFile);
@@ -29,6 +30,8 @@ function create(dbFile) {
   const addBlock = createBlockWriter(dependencies);
   registerBlockRoutes({ ...dependencies, addBlock });
   registerImageRoutes({ ...dependencies, addBlock });
+
+  registerDocs(app);
   app.use(errorHandler);
 
   return {
