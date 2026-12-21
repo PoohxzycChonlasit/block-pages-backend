@@ -112,6 +112,34 @@ test('real HTTP: accounts, permissions, ordering, image persistence, conflict, h
   await call('/users/' + fresh.id, 'PATCH', a.token, { active: true });
   await log(pin.email, pin.password);
 
+  await t.test('page titles reject blanks and trim valid input', async () => {
+    await call('/pages', 'POST', e.token, { title: '   ' }, 400);
+    await call(
+      '/pages',
+      'POST',
+      e.token,
+      { title: ' ' + 'x'.repeat(200) },
+      400
+    );
+    const created = await call(
+      '/pages',
+      'POST',
+      e.token,
+      { title: '  Test title  ' },
+      201
+    );
+    assert.equal(created.title, 'Test title');
+    const path = '/pages/' + created.id;
+    await call(path, 'PATCH', e.token, { title: '   ' }, 400);
+    assert.equal((await call(path, 'GET', e.token)).title, 'Test title');
+    const updated = await call(path, 'PATCH', e.token, {
+      title: '  Updated title  '
+    });
+    assert.equal(updated.title, 'Updated title');
+    const published = await call(path, 'PATCH', e.token, { published: true });
+    assert.equal(published.title, 'Updated title');
+  });
+
   const p = await call(
     '/pages',
     'POST',

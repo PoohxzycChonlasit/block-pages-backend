@@ -1,12 +1,21 @@
 const { randomUUID } = require('node:crypto');
 const { assert, str } = require('../shared/http');
 
+function pageTitle(value) {
+  assert(str(value, 200, 1) && value.trim(), 400, 'Invalid title');
+  return value.trim();
+}
+
 function registerPageRoutes({ app, auth, page, permit, tree, all, get, run }) {
   app.post('/pages', auth, (req, res) => {
     const id = randomUUID(),
       { title } = req.body ?? {};
-    assert(str(title, 200, 1), 400, 'Invalid title');
-    run('INSERT INTO pages(id,title,owner) VALUES(?,?,?)', id, title, req.u.id);
+    run(
+      'INSERT INTO pages(id,title,owner) VALUES(?,?,?)',
+      id,
+      pageTitle(title),
+      req.u.id
+    );
     res.status(201).json(page(id));
   });
 
@@ -46,15 +55,11 @@ function registerPageRoutes({ app, auth, page, permit, tree, all, get, run }) {
 
   app.patch('/pages/:id', auth, (req, res) => {
     const p = permit(req, page(req.params.id), 'owner');
-    const { title = p.title, published = !!p.published } = req.body ?? {};
-    assert(
-      str(title, 200, 1) && typeof published === 'boolean',
-      400,
-      'Invalid page fields'
-    );
+    const { title, published = !!p.published } = req.body ?? {};
+    assert(typeof published === 'boolean', 400, 'Invalid page fields');
     run(
       'UPDATE pages SET title=?,published=? WHERE id=?',
-      title,
+      title === undefined ? p.title : pageTitle(title),
       +published,
       p.id
     );
