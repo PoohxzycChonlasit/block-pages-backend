@@ -12,6 +12,8 @@ export function PageContent({
   error,
   notice,
   listFailed,
+  onStartPage,
+  focusRequest,
   onSave,
   onDelete,
   onReload,
@@ -22,14 +24,14 @@ export function PageContent({
 
   useEffect(() => {
     if (pageId) heading.current?.focus();
-  }, [pageId]);
+  }, [pageId, focusRequest]);
 
   const canManage = Boolean(page?.permissions?.canManage);
   const canEdit = Boolean(page?.permissions?.canEdit);
 
   return (
     <section
-      className={ui.panel + ' grid min-h-52 min-w-0 gap-4 wrap-anywhere'}
+      className={ui.panel + ' grid min-h-52 min-w-0 gap-4 wrap-anywhere lg:p-8'}
       aria-label="Page content"
       aria-busy={busy}
     >
@@ -53,7 +55,7 @@ export function PageContent({
       )}
       {page ? (
         <>
-          <header className="grid gap-1">
+          <header className="grid gap-2 border-b border-emerald-100 pb-4">
             <h1 ref={heading} tabIndex={-1} className={ui.title}>
               {page.title}
             </h1>
@@ -110,26 +112,13 @@ export function PageContent({
           </p>
           {!busy && !listFailed && (
             <>
-              <ol className="grid list-decimal gap-2 pl-5 text-sm text-slate-700">
-                <li>
-                  <strong>Open or create a page.</strong> Your work starts in
-                  the Pages list.
-                </li>
-                <li>
-                  <strong>Add a block.</strong> Start with text, or choose a
-                  checklist, image, or another type.
-                </li>
-                <li>
-                  <strong>Share when ready.</strong> Page owners can invite
-                  editors and viewers.
-                </li>
-              </ol>
+              <p className={ui.hint}>
+                Create a page, add a block, then share when ready.
+              </p>
               <button
                 type="button"
                 className={ui.primary + ' justify-self-start'}
-                onClick={() =>
-                  document.getElementById('new-page-title')?.focus()
-                }
+                onClick={onStartPage}
               >
                 Start a new page
               </button>

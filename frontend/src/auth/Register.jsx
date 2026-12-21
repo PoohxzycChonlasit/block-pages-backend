@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { request } from '../shared/api.js';
 import { ui } from '../shared/ui.js';
+import { AuthCard } from './AuthCard.jsx';
 
 export function Register({ onCancel, onRegistered }) {
   const [error, setError] = useState('');
@@ -45,71 +46,11 @@ export function Register({ onCancel, onRegistered }) {
   }
 
   return (
-    <main className="grid min-h-dvh place-items-center p-4">
-      <section
-        className={ui.panel + ' grid w-full max-w-md gap-4'}
-        aria-labelledby="register-title"
-      >
-        <p className={ui.eyebrow}>Block Pages</p>
-        <h1 id="register-title" className={ui.title}>
-          Create an account
-        </h1>
-        <p className={ui.muted}>
-          A Super Admin must activate your account before you can sign in.
-        </p>
-        {error && (
-          <p role="alert" className={ui.error}>
-            {error}
-          </p>
-        )}
-
-        <form className="grid gap-4" onSubmit={register} aria-busy={submitting}>
-          <label className={ui.label}>
-            Username
-            <input
-              className={ui.field}
-              name="username"
-              autoComplete="nickname"
-              minLength={4}
-              maxLength={20}
-              aria-describedby="username-help"
-              required
-            />
-          </label>
-          <span id="username-help" className={ui.hint}>
-            4–20 characters
-          </span>
-          <label className={ui.label}>
-            Email
-            <input
-              className={ui.field}
-              name="email"
-              type="email"
-              autoComplete="email"
-              maxLength={254}
-              required
-            />
-          </label>
-          <label className={ui.label}>
-            Password
-            <input
-              className={ui.field}
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              minLength={8}
-              maxLength={128}
-              aria-describedby="password-help"
-              required
-            />
-          </label>
-          <span id="password-help" className={ui.hint}>
-            8–128 characters
-          </span>
-          <button className={ui.primary} disabled={submitting}>
-            {submitting ? 'Creating account...' : 'Create account'}
-          </button>
-        </form>
+    <AuthCard
+      titleId="register-title"
+      title="Create an account"
+      description="A Super Admin must activate your account before you can sign in."
+      action={
         <button
           type="button"
           className={ui.secondary}
@@ -118,7 +59,67 @@ export function Register({ onCancel, onRegistered }) {
         >
           Back to sign in
         </button>
-      </section>
-    </main>
+      }
+    >
+      {error && (
+        <p role="alert" className={ui.error}>
+          {error}
+        </p>
+      )}
+
+      <form className="grid gap-3.5" onSubmit={register} aria-busy={submitting}>
+        <div className="grid gap-1.5">
+          <label htmlFor="register-username" className="{ui.label}">
+            Username
+          </label>
+          <input
+            className={ui.field}
+            id="register-username"
+            name="username"
+            autoComplete="nickname"
+            minLength={4}
+            maxLength={20}
+            aria-describedby="username-help"
+            required
+          />
+          <span id="username-help" className={ui.hint}>
+            4–20 characters
+          </span>
+        </div>
+        <label className={ui.label}>
+          Email
+          <input
+            className={ui.field}
+            name="email"
+            type="email"
+            autoComplete="email"
+            maxLength={254}
+            required
+          />
+        </label>
+        <div className="grid gap-1.5">
+          <label htmlFor="register-password" className="{ui.label}">
+            Password
+          </label>
+          <input
+            className={ui.field}
+            id="register-password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            maxLength={128}
+            aria-describedby="password-help"
+            required
+          />
+          <span id="password-help" className={ui.hint}>
+            8–128 characters
+          </span>
+        </div>
+        <button className={ui.primary} disabled={submitting}>
+          {submitting ? 'Creating account...' : 'Create account'}
+        </button>
+      </form>
+    </AuthCard>
   );
 }

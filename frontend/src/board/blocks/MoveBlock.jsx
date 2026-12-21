@@ -63,7 +63,7 @@ export function MoveBlock({
 
   return (
     <form
-      className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4"
+      className="grid min-w-0 gap-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 sm:p-4"
       onSubmit={(event) => {
         event.preventDefault();
         if (!target || blocked || loading) return;
@@ -82,7 +82,7 @@ export function MoveBlock({
         );
       }}
     >
-      <fieldset disabled={busy} className="grid gap-3">
+      <fieldset disabled={busy} className="grid min-w-0 gap-3">
         <legend className="mb-2 font-semibold">Move block</legend>
         <label className={ui.label}>
           Destination page
@@ -132,11 +132,8 @@ export function MoveBlock({
             }}
           />
         )}
-        <p className={ui.hint}>
-          Nested blocks move together. Choose a section and position, then
-          confirm.
-        </p>
-        <div className="flex flex-wrap gap-2">
+        <p className={ui.hint}>Nested blocks move with this block.</p>
+        <div className="flex flex-wrap gap-2 border-t border-emerald-100 pt-3">
           <button
             type="submit"
             className={ui.primary}

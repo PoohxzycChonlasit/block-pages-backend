@@ -39,9 +39,15 @@ The backend handles pages, per-page Owner/Editor/Viewer access, nested block mov
 
 Open a page from **Pages**, or choose **Create page** to create a private, blank page. Use the empty-page shortcuts or **New block** to add content. **Block actions** opens editing, movement, deletion, and history; **Recently deleted** restores blocks for up to seven days. Page owners can share with an Editor or Viewer or publish a read-only link.
 
+บนมือถือ กด **Pages** เพื่อสลับหน้า เมนูจะพับเมื่อเปิดหน้าแล้ว ใช้ **Search workspace** เพื่อค้นหา และ **Account** เพื่อออกจากระบบหรือจัดการผู้ใช้ บนคอมรายการหน้าจะแสดงค้างไว้
+
+On a phone, tap **Pages** to switch pages; it closes after a page opens. Use **Search workspace** to search, and **Account** for sign-out or administration. On desktop, the page list stays visible.
+
 The board uses the existing API for all of these workflows. Swagger remains the place to try API requests directly; the health endpoint is for service monitoring, not a board action.
 
 ## Screenshots
+
+ภาพประกอบจากเวอร์ชันก่อนปรับเลย์เอาต์ ใช้อ้างอิงขั้นตอนเดิม / Workflow captures from before the responsive layout update.
 
 ภาพจากหน้า React จริงในฐานข้อมูลทดสอบ ใช้บัญชีและข้อมูลสมมติเท่านั้น / Captured from the running React app with fictional accounts and content.
 

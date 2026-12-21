@@ -75,18 +75,20 @@ export function UserAdmin({ session, onBack, onSignOut }) {
   }
 
   return (
-    <main className="mx-auto grid w-full max-w-4xl gap-4 p-4 sm:py-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+    <main className="mx-auto grid w-full max-w-4xl gap-4 px-4 py-5 sm:py-9">
+      <header
+        className={
+          ui.panel + ' grid gap-4 sm:grid-cols-[1fr_auto] sm:items-center'
+        }
+      >
         <div>
           <p className={ui.eyebrow}>Super Admin</p>
           <h1 className={ui.title}>Manage users</h1>
-          <p className={ui.muted}>
-            Review new accounts and control who can sign in.
-          </p>
+          <p className={ui.muted}>Activate or update accounts.</p>
         </div>
         <button
           type="button"
-          className={ui.secondary}
+          className={ui.secondary + ' justify-self-start'}
           onClick={onBack}
           disabled={Boolean(busyId)}
         >

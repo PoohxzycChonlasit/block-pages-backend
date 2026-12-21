@@ -126,7 +126,7 @@ function Block({ block, token, renderActions }) {
     case 'toggle':
       return (
         <details
-          className="rounded-lg border border-emerald-200 p-3"
+          className="min-w-0 rounded-lg bg-emerald-50/50 p-2.5 sm:p-3"
           open={!data.collapsed}
         >
           <summary className={ui.focus + ' cursor-pointer font-medium'}>
@@ -148,15 +148,19 @@ function Block({ block, token, renderActions }) {
 
 export function Blocks({ blocks, token, renderActions }) {
   return (
-    <div className="grid gap-3 py-2">
+    <div className="grid min-w-0 gap-2 py-1">
       {blocks.map((block) => (
         <div
           key={block.id}
           className={
-            renderActions ? 'rounded-lg border border-slate-200 p-3' : undefined
+            renderActions
+              ? 'grid min-w-0 items-start gap-1 rounded-xl border border-slate-200 bg-white p-2.5 sm:p-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-3'
+              : 'min-w-0'
           }
         >
-          <Block block={block} token={token} renderActions={renderActions} />
+          <div className="min-w-0 wrap-anywhere">
+            <Block block={block} token={token} renderActions={renderActions} />
+          </div>
           {renderActions?.(block)}
         </div>
       ))}

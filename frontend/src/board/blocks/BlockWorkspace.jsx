@@ -8,6 +8,12 @@ import { labelFor } from './model.js';
 
 const urlFor = (block) => '/blocks/' + encodeURIComponent(block.id);
 const printDate = (value) => new Date(value).toLocaleString();
+const compactAction =
+  'inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 disabled:opacity-60 ' +
+  ui.focus;
+const deleteAction =
+  'min-h-11 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white enabled:hover:bg-red-800 disabled:opacity-60 ' +
+  ui.focus;
 
 function History({ entries }) {
   if (!entries.length) return <p className={ui.hint}>No revisions recorded.</p>;
@@ -104,6 +110,7 @@ export function BlockWorkspace({
   const [records, setRecords] = useState([]);
   const [reloadNeeded, setReloadNeeded] = useState(false);
   const actionPanel = useRef(null);
+  const actionTrigger = useRef(null);
   const actionBusy = busy || conflict || reloadNeeded;
   const close = () => setAction(null);
 
@@ -111,7 +118,13 @@ export function BlockWorkspace({
     if (action) actionPanel.current?.focus();
   }, [action]);
 
+  function cancel() {
+    close();
+    actionTrigger.current?.focus();
+  }
+
   function start(type, block, initialType) {
+    actionTrigger.current = document.activeElement;
     setError('');
     setNotice('');
     setConflict(false);
@@ -191,16 +204,22 @@ export function BlockWorkspace({
 
   function renderActions(block) {
     return (
-      <details className="mt-2 text-sm">
+      <details
+        name={'actions-' + page.id}
+        className="min-w-0 text-sm lg:justify-self-end"
+      >
         <summary
-          className={ui.hint + ' cursor-pointer w-fit ' + ui.focus}
+          className={
+            'min-h-11 w-fit cursor-pointer rounded-lg px-3 py-3 text-sm font-medium text-slate-600 hover:bg-emerald-50 hover:text-emerald-900 lg:ml-auto ' +
+            ui.focus
+          }
           aria-label={'Block actions for ' + labelFor(block)}
         >
           Block actions
         </summary>
-        <div className="mt-2 flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-0.5 rounded-lg border border-slate-200 bg-white p-1">
           <button
-            className={ui.secondary}
+            className={compactAction}
             type="button"
             disabled={actionBusy}
             onClick={() => start('edit', block)}
@@ -208,7 +227,7 @@ export function BlockWorkspace({
             Edit
           </button>
           <button
-            className={ui.secondary}
+            className={compactAction}
             type="button"
             disabled={actionBusy}
             onClick={() => start('move', block)}
@@ -216,7 +235,7 @@ export function BlockWorkspace({
             Move
           </button>
           <button
-            className={ui.secondary}
+            className={compactAction}
             type="button"
             disabled={actionBusy}
             onClick={() => start('delete', block)}
@@ -224,7 +243,7 @@ export function BlockWorkspace({
             Delete
           </button>
           <button
-            className={ui.secondary}
+            className={compactAction}
             type="button"
             disabled={actionBusy}
             onClick={() => load('history', block)}
@@ -240,20 +259,23 @@ export function BlockWorkspace({
     action && (action.type === 'new' || action.type === 'edit');
   const block = action?.block;
   return (
-    <section aria-label="Content blocks" className="grid gap-4">
+    <section aria-label="Content blocks" className="grid min-w-0 gap-3">
       {canEdit && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-emerald-100 pb-2">
           <button
             type="button"
-            className={ui.primary}
+            className={ui.primary + ' text-sm'}
             disabled={actionBusy}
             onClick={() => start('new')}
           >
+            <span className="mr-1.5" aria-hidden="true">
+              +
+            </span>
             New block
           </button>
           <button
             type="button"
-            className={ui.secondary}
+            className={compactAction}
             disabled={actionBusy}
             onClick={() => load('trash')}
           >
@@ -261,7 +283,7 @@ export function BlockWorkspace({
           </button>
         </div>
       )}
-      <div aria-live="polite">
+      <div aria-live="polite" className={notice || busy ? undefined : 'sr-only'}>
         {notice && (
           <p
             className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900"
@@ -297,9 +319,11 @@ export function BlockWorkspace({
           aria-label="Selected block action"
           tabIndex={-1}
           ref={actionPanel}
-          className="grid gap-2"
+          className="grid min-w-0 gap-2 rounded-xl outline-offset-2 focus:outline-2 focus:outline-emerald-700"
         >
-          {block && <p className={ui.hint}>{labelFor(block)}</p>}
+          {block && (
+            <p className={ui.hint + ' px-1 wrap-anywhere'}>{labelFor(block)}</p>
+          )}
           {showEditor && (
             <BlockEditor
               key={block?.id ?? action.initialType ?? 'new'}
@@ -308,7 +332,7 @@ export function BlockWorkspace({
               block={block}
               busy={actionBusy}
               onSave={save}
-              onCancel={close}
+              onCancel={cancel}
             />
           )}
           {action.type === 'move' && (
@@ -320,7 +344,7 @@ export function BlockWorkspace({
               token={token}
               busy={actionBusy}
               onSave={save}
-              onCancel={close}
+              onCancel={cancel}
               onAuthExpired={onAuthExpired}
             />
           )}
@@ -332,12 +356,12 @@ export function BlockWorkspace({
                 can restore it for up to 7 days.
               </p>
               <div className="flex flex-wrap gap-2">
-                <button type="button" className={ui.secondary} onClick={close}>
+                <button type="button" className={compactAction} onClick={cancel}>
                   Cancel
                 </button>
                 <button
                   type="button"
-                  className={ui.primary}
+                  className={deleteAction}
                   disabled={actionBusy}
                   onClick={() =>
                     save(
@@ -363,9 +387,9 @@ export function BlockWorkspace({
                 </h2>
                 <button
                   type="button"
-                  className={ui.secondary}
+                  className={compactAction}
                   disabled={busy}
-                  onClick={close}
+                  onClick={cancel}
                 >
                   Close
                 </button>
@@ -399,10 +423,10 @@ export function BlockWorkspace({
           renderActions={canEdit ? renderActions : undefined}
         />
       ) : (
-        <div className="grid gap-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+        <div className="grid gap-3 rounded-xl border border-dashed border-emerald-200 bg-emerald-50/50 p-4">
           <p className={ui.muted}>
             {canEdit
-              ? 'This page is empty. Choose what to add first.'
+              ? 'Add your first block.'
               : 'This page has no blocks yet.'}
           </p>
           {canEdit && !action && (
@@ -415,7 +439,7 @@ export function BlockWorkspace({
                 <button
                   key={type}
                   type="button"
-                  className={ui.secondary}
+                  className={compactAction}
                   disabled={actionBusy}
                   onClick={() => start('new', undefined, type)}
                 >

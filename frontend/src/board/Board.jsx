@@ -18,7 +18,9 @@ function listPages(token, offset = 0, signal) {
 
 export function Board({ session, onSignOut, onManageUsers }) {
   const { token } = session;
+  const [pagesOpen, setPagesOpen] = useState(false);
   const [pages, setPages] = useState([]);
+  const [focusRequest, setFocusRequest] = useState(0);
   const [selectedPage, setSelectedPage] = useState(null);
   const [pageOffset, setPageOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
@@ -48,6 +50,7 @@ export function Board({ session, onSignOut, onManageUsers }) {
         if (failure.status === 401) onAuthExpired();
         else {
           setListFailed(true);
+          setPagesOpen(true);
           setError(failure.message);
         }
       })
@@ -79,7 +82,11 @@ export function Board({ session, onSignOut, onManageUsers }) {
   }
 
   function openPage(id) {
-    return run(() => reloadPage(id));
+    return run(async () => {
+      await reloadPage(id);
+      setFocusRequest((request) => request + 1);
+      setPagesOpen(false);
+    });
   }
 
   function loadMore() {
@@ -107,6 +114,7 @@ export function Board({ session, onSignOut, onManageUsers }) {
       // Make the new page visible without resetting the current scroll position.
       setPages((existing) => [...existing, page]);
       await reloadPage(page.id);
+      setPagesOpen(false);
       const { items } = await listPages(token);
       replacePageList(items);
       setNotice('Page created. Add a block to get started.');
@@ -147,67 +155,97 @@ export function Board({ session, onSignOut, onManageUsers }) {
 
   return (
     <>
-      <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 border-b border-emerald-200 px-4 py-3 sm:px-6">
         <div>
           <p className={ui.eyebrow}>Workspace</p>
           <p className="text-lg font-semibold">Block Pages</p>
-          <p className={ui.hint}>A workspace for pages and content blocks.</p>
         </div>
-        <nav aria-label="Account" className="flex flex-wrap gap-2">
-          {onManageUsers && (
+        <details className="group relative">
+          <summary className={ui.secondary + ' list-none cursor-pointer'}>
+            Account{' '}
+            <span
+              aria-hidden="true"
+              className="ml-1 group-open:rotate-180 inline-block"
+            >
+              ⌄
+            </span>
+          </summary>
+          <nav
+            aria-label="Account actions"
+            className="absolute right-0 z-20 mt-1 grid min-w-40 gap-2 rounded-xl border border-emerald-200 bg-white p-2 shadow-sm"
+          >
+            {onManageUsers && (
+              <button
+                className={ui.secondary}
+                type="button"
+                onClick={onManageUsers}
+              >
+                Manage users
+              </button>
+            )}
             <button
               className={ui.secondary}
+              disabled={busy}
               type="button"
-              onClick={onManageUsers}
+              onClick={() =>
+                run(async () => {
+                  await request('/logout', { token, method: 'POST' });
+                  onSignOut();
+                })
+              }
             >
-              Manage users
+              Sign out
             </button>
-          )}
-          <button
-            className={ui.secondary}
-            disabled={busy}
-            type="button"
-            onClick={() =>
-              run(async () => {
-                await request('/logout', { token, method: 'POST' });
-                onSignOut();
-              })
-            }
-          >
-            Sign out
-          </button>
-        </nav>
+          </nav>
+        </details>
       </header>
-      <main className="mx-auto grid w-full max-w-6xl items-start gap-4 px-4 pb-8 md:grid-cols-[16rem_minmax(0,1fr)]">
-        <div className="md:col-span-2">
-          <BoardSearch
-            token={token}
+      <main className="mx-auto grid w-full max-w-6xl items-start gap-4 px-4 py-4 sm:px-6 md:grid-cols-[16rem_minmax(0,1fr)]">
+        <div className="flex items-start gap-2 md:col-span-2">
+          <button
+            type="button"
+            aria-expanded={pagesOpen}
+            aria-controls="workspace-pages"
+            className={ui.secondary + ' shrink-0 md:hidden'}
+            onClick={() => setPagesOpen((open) => !open)}
+          >
+            Pages
+          </button>
+          <div className="min-w-0 flex-1">
+            <BoardSearch
+              token={token}
+              pages={visiblePages}
+              disabled={busy}
+              onOpen={openPage}
+              onAuthExpired={onAuthExpired}
+            />
+          </div>
+        </div>
+        <div
+          id="workspace-pages"
+          className={pagesOpen ? 'min-w-0' : 'hidden md:block'}
+        >
+          <PageSidebar
             pages={visiblePages}
-            disabled={busy}
-            onOpen={openPage}
-            onAuthExpired={onAuthExpired}
+            selectedPageId={selectedPage?.id}
+            hasMore={hasMore}
+            title={title}
+            busy={busy}
+            listFailed={listFailed}
+            onRetry={() => {
+              setBusy(true);
+              setError('');
+              setListFailed(false);
+              setListAttempt((attempt) => attempt + 1);
+            }}
+            onTitleChange={setTitle}
+            onCreatePage={createPage}
+            onOpenPage={openPage}
+            onLoadMore={loadMore}
           />
         </div>
-        <PageSidebar
-          pages={visiblePages}
-          selectedPageId={selectedPage?.id}
-          hasMore={hasMore}
-          title={title}
-          busy={busy}
-          listFailed={listFailed}
-          onRetry={() => {
-            setBusy(true);
-            setError('');
-            setListFailed(false);
-            setListAttempt((attempt) => attempt + 1);
-          }}
-          onTitleChange={setTitle}
-          onCreatePage={createPage}
-          onOpenPage={openPage}
-          onLoadMore={loadMore}
-        />
         <PageContent
           key={selectedPage?.id ?? 'empty'}
+          focusRequest={focusRequest}
           page={selectedPage}
           pages={visiblePages}
           token={token}
@@ -215,6 +253,12 @@ export function Board({ session, onSignOut, onManageUsers }) {
           error={error}
           notice={notice}
           listFailed={listFailed}
+          onStartPage={() => {
+            setPagesOpen(true);
+            requestAnimationFrame(() =>
+              document.getElementById('new-page-title')?.focus()
+            );
+          }}
           onSave={savePage}
           onDelete={deletePage}
           onReload={reloadPage}

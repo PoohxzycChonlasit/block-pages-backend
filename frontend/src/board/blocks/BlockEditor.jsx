@@ -77,9 +77,9 @@ export function BlockEditor({
   return (
     <form
       onSubmit={submit}
-      className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4"
+      className="grid min-w-0 gap-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 sm:p-4"
     >
-      <fieldset disabled={busy} className="grid gap-3">
+      <fieldset disabled={busy} className="grid min-w-0 gap-3">
         <legend className="mb-2 font-semibold">
           {block ? 'Edit block' : 'New block'}
         </legend>
@@ -131,7 +131,7 @@ export function BlockEditor({
             {error}
           </p>
         )}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 border-t border-emerald-100 pt-3">
           <button className={ui.primary} type="submit">
             {block
               ? 'Save block'
