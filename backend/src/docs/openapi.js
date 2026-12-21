@@ -1,6 +1,8 @@
 const text = { type: 'string' };
 const integer = { type: 'integer' };
 const flag = { type: 'boolean' };
+const dateTime = { type: 'string', format: 'date-time' };
+const array = (items) => ({ type: 'array', items });
 const nullableText = { type: ['string', 'null'] };
 const object = (properties, required = []) => ({
   type: 'object',
@@ -27,14 +29,19 @@ function jsonBody(schema, example, required = true) {
 }
 
 function operation(tag, summary, status = 200, options = {}) {
-  const { publicRoute = false, ...fields } = options;
+  const { publicRoute = false, responseSchema, ...fields } = options;
   return {
     tags: [tag],
     summary,
     ...(publicRoute ? { security: [] } : {}),
     ...fields,
     responses: {
-      [status]: { description: status === 204 ? 'No content' : 'Success' },
+      [status]: {
+        description: status === 204 ? 'No content' : 'Success',
+        ...(responseSchema
+          ? { content: { 'application/json': { schema: responseSchema } } }
+          : {})
+      },
       default: { description: 'Request failed; see the returned error' }
     }
   };
@@ -112,7 +119,22 @@ const openapi = {
     },
     '/pages/{id}': {
       parameters: [id()],
-      get: operation('Pages', 'Open a page and its block tree'),
+      get: operation('Pages', 'Open a page and its block tree', 200, {
+        responseSchema: object(
+          {
+            id: text,
+            title: text,
+            owner: text,
+            published: integer,
+            blocks: array({ type: 'object' }),
+            permissions: object({ canEdit: flag, canManage: flag }, [
+              'canEdit',
+              'canManage'
+            ])
+          },
+          ['id', 'title', 'owner', 'published', 'blocks', 'permissions']
+        )
+      }),
       patch: operation('Pages', 'Rename or publish a page (owner/admin)', 200, {
         requestBody: jsonBody(object({ title: text, published: flag }), {
           published: true
@@ -126,8 +148,55 @@ const openapi = {
         publicRoute: true
       })
     },
+    '/pages/{id}/shares': {
+      parameters: [id()],
+      get: operation('Pages', 'List existing page shares (owner/admin)', 200, {
+        responseSchema: array(
+          object(
+            {
+              id: text,
+              email: text,
+              username: text,
+              role: { enum: ['editor', 'viewer'] }
+            },
+            ['id', 'email', 'username', 'role']
+          )
+        )
+      })
+    },
+    '/pages/{id}/deleted-blocks': {
+      parameters: [id()],
+      get: operation(
+        'Blocks',
+        'List deleted root blocks within seven days (edit access)',
+        200,
+        {
+          description:
+            'A deleted subtree appears once at its root. Restoring also requires the original parent and a valid nesting depth.',
+          responseSchema: array(
+            object(
+              {
+                id: text,
+                type: text,
+                data: { type: 'object' },
+                deletedAt: dateTime,
+                restoreUntil: dateTime
+              },
+              ['id', 'type', 'data', 'deletedAt', 'restoreUntil']
+            )
+          )
+        }
+      )
+    },
     '/pages/{id}/shares/{uid}': {
-      parameters: [id(), id('uid')],
+      parameters: [
+        id(),
+        {
+          ...id('uid'),
+          description:
+            'User ID. PUT also accepts the exact email of an active account.'
+        }
+      ],
       put: operation('Pages', 'Share with an editor or viewer', 200, {
         requestBody: jsonBody(
           object({ role: { enum: ['editor', 'viewer'] } }, ['role']),

@@ -1,12 +1,24 @@
 const { randomUUID } = require('node:crypto');
 const { assert, str } = require('../shared/http');
 
+const RESTORE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
 function pageTitle(value) {
   assert(str(value, 200, 1) && value.trim(), 400, 'Invalid title');
   return value.trim();
 }
 
-function registerPageRoutes({ app, auth, page, permit, tree, all, get, run }) {
+function registerPageRoutes({
+  app,
+  auth,
+  page,
+  permit,
+  can,
+  tree,
+  all,
+  get,
+  run
+}) {
   app.post('/pages', auth, (req, res) => {
     const id = randomUUID(),
       { title } = req.body ?? {};
@@ -44,7 +56,14 @@ function registerPageRoutes({ app, auth, page, permit, tree, all, get, run }) {
 
   app.get('/pages/:id', auth, (req, res) => {
     const p = permit(req, page(req.params.id), 'read');
-    res.json({ ...p, blocks: tree(p.id) });
+    res.json({
+      ...p,
+      blocks: tree(p.id),
+      permissions: {
+        canEdit: can(req.u, p, 'write'),
+        canManage: can(req.u, p, 'owner')
+      }
+    });
   });
 
   app.get('/published/:id', (req, res) => {
@@ -72,17 +91,48 @@ function registerPageRoutes({ app, auth, page, permit, tree, all, get, run }) {
     res.sendStatus(204);
   });
 
+  app.get('/pages/:id/shares', auth, (req, res) => {
+    const p = permit(req, page(req.params.id), 'owner');
+    res.json(
+      all(
+        'SELECT u.id, u.email, u.username, s.role FROM shares s JOIN users u ON u.id=s.uid WHERE s.page=? ORDER BY u.email',
+        p.id
+      )
+    );
+  });
+
+  app.get('/pages/:id/deleted-blocks', auth, (req, res) => {
+    const p = permit(req, page(req.params.id), 'write');
+    const cutoff = Date.now() - RESTORE_WINDOW_MS;
+    const rows = all(
+      'SELECT id,type,data,deleted FROM blocks WHERE page=? AND batch=id AND deleted>=? ORDER BY deleted DESC,id',
+      p.id,
+      cutoff
+    );
+    res.json(
+      rows.map(({ id, type, data, deleted }) => ({
+        id,
+        type,
+        data: JSON.parse(data),
+        deletedAt: new Date(deleted).toISOString(),
+        restoreUntil: new Date(deleted + RESTORE_WINDOW_MS).toISOString()
+      }))
+    );
+  });
+
   app.put('/pages/:id/shares/:uid', auth, (req, res) => {
     const p = permit(req, page(req.params.id), 'owner');
-    const { uid } = req.params,
-      { role } = req.body ?? {};
-    assert(
-      get('SELECT 1 FROM users WHERE id=? AND active=1', uid) &&
-        uid !== p.owner,
-      400,
-      'Invalid user'
-    );
+    const recipient = req.params.uid;
+    const { role } = req.body ?? {};
     assert(['editor', 'viewer'].includes(role), 400, 'Invalid share role');
+    const user =
+      get('SELECT id FROM users WHERE id=? AND active=1', recipient) ??
+      get(
+        'SELECT id FROM users WHERE email=? AND active=1',
+        recipient.trim().toLowerCase()
+      );
+    assert(user && user.id !== p.owner, 400, 'Invalid user');
+    const uid = user.id;
     run(
       'INSERT INTO shares VALUES(?,?,?) ON CONFLICT(page,uid) DO UPDATE SET role=excluded.role',
       p.id,

@@ -5,9 +5,11 @@ export async function request(
   { token, method = 'GET', body, signal, asImage = false } = {}
 ) {
   const headers = {};
+  const multipart = body instanceof FormData;
 
   if (token) headers.Authorization = 'Bearer ' + token;
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (body !== undefined && !multipart)
+    headers['Content-Type'] = 'application/json';
 
   let response;
   try {
@@ -15,7 +17,11 @@ export async function request(
       method,
       headers,
       signal,
-      body: body === undefined ? undefined : JSON.stringify(body)
+      body: multipart
+        ? body
+        : body === undefined
+          ? undefined
+          : JSON.stringify(body)
     });
   } catch (error) {
     if (error.name === 'AbortError') throw error;

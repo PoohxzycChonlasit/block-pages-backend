@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { request } from '../shared/api.js';
 import { ui } from '../shared/ui.js';
 import { PageSidebar } from './PageSidebar.jsx';
 import { PageContent } from './PageContent.jsx';
-import { PAGE_TITLE_LIMIT, TEXT_BLOCK_LIMIT } from './limits.js';
+import { BoardSearch } from './BoardSearch.jsx';
+import { PAGE_TITLE_LIMIT } from './limits.js';
 
 const PAGE_SIZE = 20;
 const pagePath = (id) => '/pages/' + encodeURIComponent(id);
@@ -15,138 +16,183 @@ function listPages(token, offset = 0, signal) {
   });
 }
 
-export function Board({ session, onSignOut }) {
+export function Board({ session, onSignOut, onManageUsers }) {
   const { token } = session;
   const [pages, setPages] = useState([]);
   const [selectedPage, setSelectedPage] = useState(null);
+  const [pageOffset, setPageOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [title, setTitle] = useState('');
-  const [text, setText] = useState('');
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [listFailed, setListFailed] = useState(false);
   const [listAttempt, setListAttempt] = useState(0);
+  const onAuthExpired = useCallback(
+    () => onSignOut('Your session expired. Sign in again.'),
+    [onSignOut]
+  );
+
+  function replacePageList(items) {
+    setPages(items);
+    setPageOffset(items.length);
+    setHasMore(items.length === PAGE_SIZE);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
-
     listPages(token, 0, controller.signal)
-      .then(({ items }) => {
-        setPages(items);
-        setHasMore(items.length === PAGE_SIZE);
-      })
-      .catch((error) => {
+      .then(({ items }) => replacePageList(items))
+      .catch((failure) => {
         if (controller.signal.aborted) return;
-        if (error.status === 401)
-          onSignOut('Your session expired. Sign in again.');
+        if (failure.status === 401) onAuthExpired();
         else {
           setListFailed(true);
-          setError(error.message);
+          setError(failure.message);
         }
       })
       .finally(() => {
         if (!controller.signal.aborted) setBusy(false);
       });
-
     return () => controller.abort();
-  }, [token, onSignOut, listAttempt]);
+  }, [token, listAttempt, onAuthExpired]);
 
   async function run(action) {
     setBusy(true);
     setError('');
     setNotice('');
-
     try {
       await action();
-    } catch (error) {
-      if (error.status === 401)
-        onSignOut('Your session expired. Sign in again.');
-      else setError(error.message);
+    } catch (failure) {
+      if (failure.status === 401) onAuthExpired();
+      else setError(failure.message);
     } finally {
       setBusy(false);
     }
   }
 
+  async function reloadPage(id = selectedPage?.id) {
+    if (!id) return;
+    const page = await request(pagePath(id), { token });
+    setSelectedPage(page);
+    return page;
+  }
+
   function openPage(id) {
-    run(async () => {
-      const page = await request(pagePath(id), { token });
-      setSelectedPage(page);
-      setText('');
-    });
+    return run(() => reloadPage(id));
   }
 
   function loadMore() {
     run(async () => {
-      const { items } = await listPages(token, pages.length);
-      setPages([...pages, ...items]);
+      const { items } = await listPages(token, pageOffset);
+      setPages((existing) => [
+        ...existing,
+        ...items.filter((item) => !existing.some((page) => page.id === item.id))
+      ]);
+      setPageOffset((offset) => offset + items.length);
       setHasMore(items.length === PAGE_SIZE);
     });
   }
 
   function createPage(event) {
     event.preventDefault();
-    const cleanTitle = title.trim();
-    if (!cleanTitle || title.length > PAGE_TITLE_LIMIT) return;
-
+    if (!title.trim() || title.length > PAGE_TITLE_LIMIT) return;
     run(async () => {
       const page = await request('/pages', {
         token,
         method: 'POST',
-        body: { title: cleanTitle }
+        body: { title: title.trim() }
       });
-      const { items } = await listPages(token);
-      setPages(items);
-      setHasMore(items.length === PAGE_SIZE);
-      setSelectedPage({ ...page, blocks: [] });
       setTitle('');
-      setText('');
-      setNotice('Page created. You can add your first block.');
+      // Make the new page visible without resetting the current scroll position.
+      setPages((existing) => [...existing, page]);
+      await reloadPage(page.id);
+      const { items } = await listPages(token);
+      replacePageList(items);
+      setNotice('Page created. Add a block to get started.');
     });
   }
 
-  function addText(event) {
-    event.preventDefault();
-    const cleanText = text.trim();
-    if (!selectedPage || !cleanText || text.length > TEXT_BLOCK_LIMIT) return;
-
+  function savePage(body, message) {
     run(async () => {
-      const path = pagePath(selectedPage.id);
-      const lastBlock = selectedPage.blocks.at(-1);
-      const body = { type: 'text', data: { text: cleanText } };
-      if (lastBlock) body.after = lastBlock.id;
-
-      await request(path + '/blocks', { token, method: 'POST', body });
-      setText('');
-      setSelectedPage(await request(path, { token }));
-      setNotice('Text block added.');
+      const updated = await request(pagePath(selectedPage.id), {
+        token,
+        method: 'PATCH',
+        body
+      });
+      setPages((existing) =>
+        existing.map((page) => (page.id === updated.id ? updated : page))
+      );
+      await reloadPage(updated.id);
+      setNotice(message);
     });
   }
 
-  function signOut() {
+  function deletePage() {
     run(async () => {
-      await request('/logout', { token, method: 'POST' });
-      onSignOut();
+      const id = selectedPage.id;
+      await request(pagePath(id), { token, method: 'DELETE' });
+      setSelectedPage(null);
+      setPages((rows) => rows.filter((row) => row.id !== id));
+      const { items } = await listPages(token);
+      replacePageList(items);
+      setNotice('Page deleted.');
     });
   }
+
+  const visiblePages =
+    selectedPage && !pages.some((page) => page.id === selectedPage.id)
+      ? [...pages, selectedPage]
+      : pages;
 
   return (
     <>
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-4">
+      <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4">
         <div>
           <p className={ui.eyebrow}>Workspace</p>
           <p className="text-lg font-semibold">Block Pages</p>
         </div>
-        <button className={ui.secondary} onClick={signOut} disabled={busy}>
-          Sign out
-        </button>
+        <nav aria-label="Account" className="flex flex-wrap gap-2">
+          {onManageUsers && (
+            <button
+              className={ui.secondary}
+              type="button"
+              onClick={onManageUsers}
+            >
+              Manage users
+            </button>
+          )}
+          <button
+            className={ui.secondary}
+            disabled={busy}
+            type="button"
+            onClick={() =>
+              run(async () => {
+                await request('/logout', { token, method: 'POST' });
+                onSignOut();
+              })
+            }
+          >
+            Sign out
+          </button>
+        </nav>
       </header>
-
-      <main className="mx-auto grid w-full max-w-6xl items-start gap-4 px-4 pb-6 md:grid-cols-[16rem_minmax(0,1fr)]">
+      <main className="mx-auto grid w-full max-w-6xl items-start gap-4 px-4 pb-8 md:grid-cols-[16rem_minmax(0,1fr)]">
+        <div className="md:col-span-2">
+          <BoardSearch
+            token={token}
+            pages={visiblePages}
+            disabled={busy}
+            onOpen={openPage}
+            onAuthExpired={onAuthExpired}
+          />
+        </div>
         <PageSidebar
-          pages={pages}
+          pages={visiblePages}
           selectedPageId={selectedPage?.id}
           hasMore={hasMore}
+          title={title}
+          busy={busy}
           listFailed={listFailed}
           onRetry={() => {
             setBusy(true);
@@ -154,23 +200,24 @@ export function Board({ session, onSignOut }) {
             setListFailed(false);
             setListAttempt((attempt) => attempt + 1);
           }}
-          title={title}
-          busy={busy}
           onTitleChange={setTitle}
           onCreatePage={createPage}
           onOpenPage={openPage}
           onLoadMore={loadMore}
         />
         <PageContent
-          selectedPage={selectedPage}
-          session={session}
-          text={text}
+          key={selectedPage?.id ?? 'empty'}
+          page={selectedPage}
+          pages={visiblePages}
+          token={token}
           busy={busy}
           error={error}
           notice={notice}
           listFailed={listFailed}
-          onTextChange={setText}
-          onAddText={addText}
+          onSave={savePage}
+          onDelete={deletePage}
+          onReload={reloadPage}
+          onAuthExpired={onAuthExpired}
         />
       </main>
     </>

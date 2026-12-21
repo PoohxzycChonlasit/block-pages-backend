@@ -1,24 +1,29 @@
-import { Blocks } from './Blocks.jsx';
 import { ui } from '../shared/ui.js';
-import { TEXT_BLOCK_LIMIT } from './limits.js';
+import { PageSettings } from './PageSettings.jsx';
+import { PageSharing } from './PageSharing.jsx';
+import { BlockWorkspace } from './blocks/BlockWorkspace.jsx';
 
 export function PageContent({
-  selectedPage,
-  session,
-  text,
+  page,
+  pages,
+  token,
   busy,
   error,
   notice,
   listFailed,
-  onTextChange,
-  onAddText
+  onSave,
+  onDelete,
+  onReload,
+  onAuthExpired
 }) {
-  const textTooLong = text.length > TEXT_BLOCK_LIMIT;
+  const canManage = Boolean(page?.permissions?.canManage);
+  const canEdit = Boolean(page?.permissions?.canEdit);
 
   return (
     <section
-      className={ui.panel + ' grid min-h-52 min-w-0 gap-3 wrap-anywhere'}
+      className={ui.panel + ' grid min-h-52 min-w-0 gap-4 wrap-anywhere'}
       aria-label="Page content"
+      aria-busy={busy}
     >
       {busy && (
         <p role="status" className={ui.hint}>
@@ -30,7 +35,6 @@ export function PageContent({
           {error}
         </p>
       )}
-
       {notice && !busy && (
         <p
           role="status"
@@ -39,56 +43,42 @@ export function PageContent({
           {notice}
         </p>
       )}
-
-      {selectedPage ? (
+      {page ? (
         <>
-          <h1 className={ui.title}>{selectedPage.title}</h1>
-          <p className={ui.hint}>
-            {selectedPage.owner === session.id ? 'Your page' : 'Shared page'}
-            {' / '}
-            {selectedPage.published ? 'Published' : 'Private'}
-          </p>
-          {selectedPage.blocks.length > 0 ? (
-            <Blocks blocks={selectedPage.blocks} token={session.token} />
-          ) : (
-            <p className={ui.muted}>This page has no blocks yet.</p>
-          )}
-
-          <form
-            className="mt-2 grid gap-3 border-t border-emerald-200 pt-4"
-            onSubmit={onAddText}
-          >
-            <label className={ui.label}>
-              New text block
-              <textarea
-                className={ui.field + ' resize-y'}
-                value={text}
-                onChange={(event) => onTextChange(event.target.value)}
-                maxLength={TEXT_BLOCK_LIMIT}
-                aria-invalid={textTooLong}
-                aria-describedby={textTooLong ? 'text-block-error' : undefined}
-                rows={3}
-                placeholder="Write a short note..."
-                required
+          <header className="grid gap-1">
+            <h1 className={ui.title}>{page.title}</h1>
+            <p className={ui.hint}>
+              {canManage
+                ? 'Manage page'
+                : canEdit
+                  ? 'Editor'
+                  : 'Viewer / Read-only'}{' '}
+              / {page.published ? 'Published' : 'Private'}
+            </p>
+          </header>
+          {canManage && (
+            <div className="grid gap-3">
+              <PageSettings
+                page={page}
+                busy={busy}
+                onSave={onSave}
+                onDelete={onDelete}
               />
-            </label>
-            {textTooLong && (
-              <p id="text-block-error" role="alert" className={ui.hint}>
-                Text blocks can have up to {TEXT_BLOCK_LIMIT} characters.
-              </p>
-            )}
-            <button
-              className={ui.primary + ' justify-self-start'}
-              disabled={busy || !text.trim() || textTooLong}
-            >
-              Add text
-            </button>
-            {selectedPage.owner !== session.id && session.role !== 'admin' && (
-              <p className={ui.hint}>
-                Only editors can add text to a shared page.
-              </p>
-            )}
-          </form>
+              <PageSharing
+                pageId={page.id}
+                token={token}
+                onAuthExpired={onAuthExpired}
+              />
+            </div>
+          )}
+          <BlockWorkspace
+            page={page}
+            pages={pages}
+            token={token}
+            canEdit={canEdit}
+            onReload={onReload}
+            onAuthExpired={onAuthExpired}
+          />
         </>
       ) : (
         <>

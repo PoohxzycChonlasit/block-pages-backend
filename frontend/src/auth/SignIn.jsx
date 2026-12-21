@@ -2,7 +2,13 @@ import { useState } from 'react';
 import { request } from '../shared/api.js';
 import { ui } from '../shared/ui.js';
 
-export function SignIn({ notice, onDismissNotice, onSignIn }) {
+export function SignIn({
+  notice,
+  initialEmail,
+  onDismissNotice,
+  onSignIn,
+  onRegister
+}) {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -17,7 +23,10 @@ export function SignIn({ notice, onDismissNotice, onSignIn }) {
     try {
       const nextSession = await request('/login', {
         method: 'POST',
-        body: { email: fields.get('email'), password: fields.get('password') }
+        body: {
+          email: fields.get('email').trim(),
+          password: fields.get('password')
+        }
       });
       onSignIn(nextSession);
     } catch (error) {
@@ -60,6 +69,8 @@ export function SignIn({ notice, onDismissNotice, onSignIn }) {
               name="email"
               type="email"
               autoComplete="username"
+              defaultValue={initialEmail}
+              maxLength={254}
               required
             />
           </label>
@@ -70,6 +81,8 @@ export function SignIn({ notice, onDismissNotice, onSignIn }) {
               name="password"
               type="password"
               autoComplete="current-password"
+              minLength={8}
+              maxLength={128}
               required
             />
           </label>
@@ -78,8 +91,16 @@ export function SignIn({ notice, onDismissNotice, onSignIn }) {
           </button>
         </form>
 
+        <button
+          type="button"
+          className={ui.secondary}
+          disabled={submitting}
+          onClick={onRegister}
+        >
+          Register an account
+        </button>
         <p className={ui.hint}>
-          After signing in, create or open a page and add a text block.
+          After signing in, create or open a page and add a block.
         </p>
       </section>
     </main>

@@ -49,7 +49,7 @@ function BlockImage({ pageId, blockId, alt, caption, token }) {
   );
 }
 
-function Block({ block, token }) {
+function Block({ block, token, renderActions }) {
   const data = block.data ?? {};
 
   switch (block.type) {
@@ -97,7 +97,11 @@ function Block({ block, token }) {
           <summary className={ui.focus + ' cursor-pointer font-medium'}>
             {data.title}
           </summary>
-          <Blocks blocks={block.children ?? []} token={token} />
+          <Blocks
+            blocks={block.children ?? []}
+            token={token}
+            renderActions={renderActions}
+          />
         </details>
       );
     default:
@@ -107,11 +111,19 @@ function Block({ block, token }) {
   }
 }
 
-export function Blocks({ blocks, token }) {
+export function Blocks({ blocks, token, renderActions }) {
   return (
     <div className="grid gap-3 py-2">
       {blocks.map((block) => (
-        <Block key={block.id} block={block} token={token} />
+        <div
+          key={block.id}
+          className={
+            renderActions ? 'rounded-lg border border-slate-200 p-3' : undefined
+          }
+        >
+          <Block block={block} token={token} renderActions={renderActions} />
+          {renderActions?.(block)}
+        </div>
       ))}
     </div>
   );

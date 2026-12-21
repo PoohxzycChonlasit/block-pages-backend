@@ -86,6 +86,8 @@ test('real HTTP: accounts, permissions, ordering, image persistence, conflict, h
       assert.match(definition.openapi, /^3\./);
       assert.ok(definition.paths['/login'].post);
       assert.ok(definition.paths['/pages'].get);
+      assert.ok(definition.paths['/pages/{id}/shares'].get);
+      assert.ok(definition.paths['/pages/{id}/deleted-blocks'].get);
       assert.ok(
         Object.values(definition.components.securitySchemes).some(
           (scheme) => scheme.scheme === 'bearer'
@@ -130,6 +132,162 @@ test('real HTTP: accounts, permissions, ordering, image persistence, conflict, h
   await call('/login', 'POST', null, pin, 401);
   await call('/users/' + fresh.id, 'PATCH', a.token, { active: true });
   await log(pin.email, pin.password);
+
+  await t.test('board permissions and sharing by exact email', async () => {
+    const p = await call(
+      '/pages',
+      'POST',
+      e.token,
+      { title: 'Board permissions' },
+      201
+    );
+    const path = '/pages/' + p.id;
+    const shares = path + '/shares';
+    const byEmail = shares + '/' + encodeURIComponent('VIEWER@example.test');
+    assert.deepEqual((await call(path, 'GET', e.token)).permissions, {
+      canEdit: true,
+      canManage: true
+    });
+    assert.deepEqual((await call(path, 'GET', a.token)).permissions, {
+      canEdit: true,
+      canManage: true
+    });
+    assert.deepEqual(await call(shares, 'GET', e.token), []);
+    await call(shares, 'GET', null, null, 401);
+    await call(shares, 'GET', v.token, null, 403);
+    await call(
+      shares + '/' + encodeURIComponent('editor@example.test'),
+      'PUT',
+      e.token,
+      { role: 'viewer' },
+      400
+    );
+    await call(
+      shares + '/' + encodeURIComponent('not-a-member@example.test'),
+      'PUT',
+      e.token,
+      { role: 'viewer' },
+      400
+    );
+    assert.deepEqual(await call(byEmail, 'PUT', e.token, { role: 'viewer' }), {
+      uid: v.id,
+      role: 'viewer'
+    });
+    assert.deepEqual(await call(shares, 'GET', a.token), [
+      {
+        id: v.id,
+        email: 'viewer@example.test',
+        username: 'Demo Viewer',
+        role: 'viewer'
+      }
+    ]);
+    assert.deepEqual((await call(path, 'GET', v.token)).permissions, {
+      canEdit: false,
+      canManage: false
+    });
+    await call(shares, 'GET', v.token, null, 403);
+    await call(shares + '/' + v.id, 'PUT', a.token, { role: 'editor' });
+    assert.deepEqual((await call(path, 'GET', v.token)).permissions, {
+      canEdit: true,
+      canManage: false
+    });
+    await call(shares, 'GET', v.token, null, 403);
+    await call(path, 'PATCH', e.token, { published: true });
+    const published = await call('/published/' + p.id);
+    assert.deepEqual(published, {
+      id: p.id,
+      title: 'Board permissions',
+      blocks: []
+    });
+    await call(shares + '/' + v.id, 'DELETE', e.token, null, 204);
+    await call(path, 'GET', v.token, null, 403);
+  });
+
+  await t.test(
+    'board lists only restorable batch roots with edit access',
+    async () => {
+      const p = await call(
+        '/pages',
+        'POST',
+        e.token,
+        { title: 'Board trash' },
+        201
+      );
+      const path = '/pages/' + p.id;
+      const trash = path + '/deleted-blocks';
+      const other = await call(
+        '/pages',
+        'POST',
+        e.token,
+        { title: 'Separate page' },
+        201
+      );
+      const add = (body, pathId = p.id) =>
+        call('/pages/' + pathId + '/blocks', 'POST', e.token, body, 201);
+      const remove = (block) =>
+        call(
+          '/blocks/' + block.id,
+          'DELETE',
+          e.token,
+          { version: block.version },
+          204
+        );
+      const group = await add({
+        type: 'toggle',
+        data: { title: 'Group', collapsed: false }
+      });
+      const child = await add({
+        type: 'text',
+        data: { text: 'Child' },
+        parent: group.id
+      });
+      const expired = await add({ type: 'text', data: { text: 'Expired' } });
+      const unrelated = await add(
+        { type: 'text', data: { text: 'Another page' } },
+        other.id
+      );
+      await remove(group);
+      await remove(expired);
+      await remove(unrelated);
+      instance.db
+        .prepare('UPDATE blocks SET deleted=? WHERE id=?')
+        .run(Date.now() - 8 * 24 * 60 * 60 * 1000, expired.id);
+      await call(trash, 'GET', null, null, 401);
+      await call(trash, 'GET', v.token, null, 403);
+      const share = path + '/shares/' + v.id;
+      await call(share, 'PUT', e.token, { role: 'viewer' });
+      await call(trash, 'GET', v.token, null, 403);
+      await call(share, 'PUT', e.token, { role: 'editor' });
+      const editorRows = await call(trash, 'GET', v.token);
+      assert.equal(editorRows.length, 1);
+      const [row] = editorRows;
+      assert.deepEqual(
+        { id: row.id, type: row.type, data: row.data },
+        {
+          id: group.id,
+          type: 'toggle',
+          data: { title: 'Group', collapsed: false }
+        }
+      );
+      assert.equal(
+        Date.parse(row.restoreUntil) - Date.parse(row.deletedAt),
+        7 * 24 * 60 * 60 * 1000
+      );
+      assert.deepEqual(editorRows, await call(trash, 'GET', e.token));
+      assert.deepEqual(editorRows, await call(trash, 'GET', a.token));
+      await call(
+        '/blocks/' + expired.id + '/restore',
+        'POST',
+        v.token,
+        null,
+        409
+      );
+      await call('/blocks/' + group.id + '/restore', 'POST', v.token);
+      assert.deepEqual(await call(trash, 'GET', v.token), []);
+      const restored = await call(path, 'GET', v.token);
+      assert.equal(restored.blocks[0].children[0].id, child.id);
+    }
+  );
 
   await t.test('page titles reject blanks and trim valid input', async () => {
     await call('/pages', 'POST', e.token, { title: '   ' }, 400);

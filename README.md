@@ -6,11 +6,11 @@ A block-based content workspace with an Express + SQLite API and a small React b
 
 [ภาษาไทย](#ภาษาไทย) · [English](#english) · [ภาพหน้าจอ / Screenshots](#screenshots) · [React Board](https://block-pages-backend-production.up.railway.app/board/) · [Swagger API](https://block-pages-backend-production.up.railway.app/docs/)
 
-![React Board แสดงรายการหน้าและเนื้อหา Project notes / React board with page navigation and the selected Project notes page](docs/screenshots/03-page-and-blocks.jpg)
+![React Board แสดงรายการหน้าและเนื้อหา Project notes / React board with page navigation and the selected Project notes page](docs/screenshots/09-board-blocks.jpg)
 
 ## ภาษาไทย
 
-งานหลักคือ Backend API สำหรับจัดการหน้าและบล็อก รองรับการแชร์แบบ Owner, Editor และ Viewer รวมถึงการย้ายบล็อกพร้อมบล็อกลูก ประวัติการแก้ไข และการกู้คืนภายใน 7 วัน ส่วนหน้า React เป็นเดโมสำหรับเข้าสู่ระบบ สร้างหรือเปิดหน้า และเพิ่มบล็อกข้อความ ไม่ได้รวมทุกคำสั่งของ API
+งานหลักคือ Backend API สำหรับจัดการหน้าและบล็อก รองรับการแชร์แบบ Owner, Editor และ Viewer รวมถึงการย้ายบล็อกพร้อมบล็อกลูก ประวัติการแก้ไข และการกู้คืนภายใน 7 วัน หน้า React ทำงานตามข้อหลักได้: สมัครและจัดการบัญชี สร้าง แชร์และเผยแพร่หน้า จัดการบล็อก 6 ชนิด อัปโหลดรูป ค้นหา และดูประวัติการแก้ไข
 
 **ลองใช้ออนไลน์**
 
@@ -21,7 +21,7 @@ A block-based content workspace with an Express + SQLite API and a small React b
 
 ## English
 
-The backend handles pages, per-page Owner/Editor/Viewer access, nested block moves, revision history, and seven-day recovery. The React board is a small demo for signing in, creating or opening pages, and adding text blocks. Use Swagger to explore the full API.
+The backend handles pages, per-page Owner/Editor/Viewer access, nested block moves, revision history, and seven-day recovery. The React board covers account registration and administration, page management, sharing, all six block types, uploads, search, and revisions. Swagger is available for direct API checks.
 
 **Try it online**
 
@@ -32,30 +32,36 @@ The backend handles pages, per-page Owner/Editor/Viewer access, nested block mov
 
 ## Screenshots
 
-ภาพจากเว็บจริงบนฐานข้อมูลจำลอง ไม่แสดงบัญชีหรือข้อมูลส่วนตัว / Captured from the running React app with fictional data and no credentials shown.
+ภาพจากหน้า React จริงในฐานข้อมูลทดสอบ ใช้บัญชีและข้อมูลสมมติเท่านั้น / Captured from the running React app with fictional accounts and content.
 
-### 1. เข้าสู่ระบบ / Sign in
+| หน้าจอ / Screen                                                                        | สิ่งที่ลองได้ / Workflow                                                                                        |
+| ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [เข้าสู่ระบบ / Sign in](docs/screenshots/01-sign-in.jpg)                                 | ล็อกอินและรับข้อความแจ้งเมื่อยังไม่เปิดบัญชี / Sign in and see activation feedback                                     |
+| [สมัครสมาชิก / Register](docs/screenshots/05-register.jpg)                              | สมัครและรอ Super Admin เปิดใช้ / Register and wait for approval                                               |
+| [จัดการผู้ใช้ / Manage users](docs/screenshots/06-admin.jpg)                              | เปิดใช้ แก้ไข ปิดใช้ หรือลบบัญชี / Activate, edit, deactivate, or delete accounts                                  |
+| [หน้ารวม / Workspace](docs/screenshots/09-board-blocks.jpg)                            | สร้างและเปิดหน้า เพิ่มบล็อก และดูรูป / Open pages, add blocks, and view images                                     |
+| [จัดการและแชร์หน้า / Page settings and sharing](docs/screenshots/07-page-management.jpg) | เปลี่ยนชื่อ แชร์สิทธิ์ และเผยแพร่ / Rename, share roles, and publish                                                |
+| [อัปโหลดรูป / Image upload](docs/screenshots/08-image-upload.jpg)                       | เลือกไฟล์หรือแปะรูป พร้อม alt text และ caption / Choose a file or paste an image and add alt text and a caption |
+| [จัดการบล็อก / Block actions](docs/screenshots/10-block-operations.jpg)                 | แก้ ย้าย ลบ ดูประวัติ และกู้ผ่าน Recently deleted / Edit, move, delete, inspect revisions, and restore             |
+| [ค้นหา / Search](docs/screenshots/11-search.jpg)                                       | ค้นเฉพาะหน้าที่เข้าถึงได้ / Find blocks within accessible pages                                                   |
+| [หน้าสาธารณะ / Public read-only view](docs/screenshots/12-public-view.jpg)             | เปิดอ่านโดยไม่ต้องล็อกอิน / Read a published page without signing in                                             |
 
-![ฟอร์ม Sign in ช่องอีเมลและรหัสผ่านยังว่าง / Sign-in form with blank email and password fields](docs/screenshots/01-sign-in.jpg)
+### เพิ่มรูป / Add an image
 
-### 2. บอร์ดที่ยังไม่มีหน้า / Empty workspace
+ในหน้าที่แก้ไขได้ ให้กด **New block → Image** เลือกไฟล์ JPEG, PNG หรือ WebP ไม่เกิน 5 MiB หรือแปะรูปจากคลิปบอร์ด ใส่คำอธิบาย จากนั้นกด **Upload image** รูปจะแสดงในหน้านั้นทันที
 
-![บอร์ดว่างแสดงช่องตั้งชื่อและปุ่ม Create page / Empty workspace with the page creation form](docs/screenshots/02-empty-workspace.jpg)
+On an editable page, select **New block → Image**. Choose a JPEG, PNG, or WebP file up to 5 MiB, or paste an image from your clipboard. Add alt text and a caption, then select **Upload image**.
 
-### 3. เปิดหน้าและดูบล็อก / Open a page and read blocks
+![ฟอร์มอัปโหลดรูปพร้อมช่องเลือกไฟล์และแปะรูป / React image form with file picker and clipboard paste](docs/screenshots/08-image-upload.jpg)
 
-![รายการหน้าทางซ้ายและบล็อกข้อความทางขวา / Page navigation on the left and text content on the right](docs/screenshots/03-page-and-blocks.jpg)
-
-### 4. เพิ่มบล็อกข้อความ / Add a text block
-
-![บอร์ดแสดงข้อความที่บันทึกและสถานะ Text block added / Saved text and the confirmation message](docs/screenshots/04-saved-block.jpg)
+![หน้าที่เผยแพร่แสดงรูปและอ่านอย่างเดียว / Public read-only React page displaying an image](docs/screenshots/12-public-view.jpg)
 
 ## Project guide / คู่มือโปรเจกต์
 
 | Path                       | What is here / เนื้อหา                                                    |
 | -------------------------- | ----------------------------------------------------------------------- |
 | [`backend/`](backend/)     | Express API, SQLite schema, Swagger, tests / API ฐานข้อมูล เอกสาร และเทสต์ |
-| [`frontend/`](frontend/)   | React and Tailwind board / หน้าเดโม React และ Tailwind                   |
+| [`frontend/`](frontend/)   | React and Tailwind workspace / หน้าเวิร์กสเปซ React และ Tailwind           |
 | [`TESTING.md`](TESTING.md) | Positive, negative, and boundary cases / เช็กลิสต์กรณีผ่าน ไม่ผ่าน และขอบเขต   |
 
 หลังเปิด Backend ในเครื่องแล้ว ให้รันจากโฟลเดอร์หลัก / After starting the local backend, run from the repository root:
