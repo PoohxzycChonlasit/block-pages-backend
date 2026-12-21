@@ -1,6 +1,7 @@
 const { registerImageRoutes } = require('./images/image-routes');
 const { createBlockWriter } = require('./blocks/block-create');
 const express = require('express');
+const { join } = require('node:path');
 const { openDatabase } = require('./shared/database');
 const { errorHandler } = require('./shared/http');
 const { readConfig } = require('./shared/config');
@@ -32,6 +33,7 @@ function create(dbFile) {
   registerImageRoutes({ ...dependencies, addBlock });
 
   registerDocs(app);
+  app.use('/board', express.static(join(__dirname, '../public/board')));
   app.use(errorHandler);
 
   return {

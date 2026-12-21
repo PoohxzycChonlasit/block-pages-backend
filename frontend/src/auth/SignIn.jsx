@@ -74,12 +74,12 @@ export function SignIn({ notice, onDismissNotice, onSignIn }) {
             />
           </label>
           <button className={ui.primary} disabled={submitting}>
-            {submitting ? 'Signing in…' : 'Sign in'}
+            {submitting ? 'Signing in...' : 'Sign in'}
           </button>
         </form>
 
         <p className={ui.hint}>
-          Sign in → open or create a page → add a text block.
+          After signing in, create or open a page and add a text block.
         </p>
       </section>
     </main>

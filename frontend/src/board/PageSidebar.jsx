@@ -1,9 +1,12 @@
 import { ui } from '../shared/ui.js';
+import { PAGE_TITLE_LIMIT } from './limits.js';
 
 export function PageSidebar({
   pages,
   selectedPageId,
   hasMore,
+  listFailed,
+  onRetry,
   title,
   busy,
   onTitleChange,
@@ -11,6 +14,8 @@ export function PageSidebar({
   onOpenPage,
   onLoadMore
 }) {
+  const titleTooLong = title.length > PAGE_TITLE_LIMIT;
+
   return (
     <aside className={ui.panel + ' min-w-0 grid gap-4'}>
       <h2 className="text-xl font-semibold">Pages</h2>
@@ -21,11 +26,21 @@ export function PageSidebar({
             className={ui.field}
             value={title}
             onChange={(event) => onTitleChange(event.target.value)}
-            maxLength={200}
+            maxLength={PAGE_TITLE_LIMIT}
+            aria-invalid={titleTooLong}
+            aria-describedby={titleTooLong ? 'page-title-error' : undefined}
             required
           />
         </label>
-        <button className={ui.primary} disabled={busy || !title.trim()}>
+        {titleTooLong && (
+          <p id="page-title-error" role="alert" className={ui.hint}>
+            Page titles can have up to {PAGE_TITLE_LIMIT} characters.
+          </p>
+        )}
+        <button
+          className={ui.primary}
+          disabled={busy || !title.trim() || titleTooLong}
+        >
           Create page
         </button>
       </form>
@@ -59,7 +74,13 @@ export function PageSidebar({
         )}
       </nav>
 
-      {!busy && pages.length === 0 && (
+      {listFailed && (
+        <button className={ui.secondary} onClick={onRetry} disabled={busy}>
+          Retry loading pages
+        </button>
+      )}
+
+      {!busy && !listFailed && pages.length === 0 && (
         <p className={ui.hint}>There are no pages yet.</p>
       )}
     </aside>

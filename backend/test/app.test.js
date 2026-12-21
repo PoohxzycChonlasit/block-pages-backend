@@ -94,6 +94,25 @@ test('real HTTP: accounts, permissions, ordering, image persistence, conflict, h
     }
   );
 
+  await t.test('optional board loads without replacing Swagger', async () => {
+    const board = await fetch(base + '/board/');
+    assert.equal(board.status, 200);
+    const html = await board.text();
+    assert.match(html, /<title>Block Pages Board<\/title>/);
+    const assets = [
+      ...html.matchAll(/(?:src|href)="(\/board\/assets\/[^"\s]+)"/g)
+    ];
+    assert.equal(assets.length, 2);
+    for (const [, url] of assets) {
+      const response = await fetch(base + url);
+      assert.equal(response.status, 200);
+      assert.match(
+        response.headers.get('content-type'),
+        /javascript|text\/css/
+      );
+    }
+  });
+
   const log = (email, password) =>
     call('/login', 'POST', null, { email, password });
   const a = await log('admin@example.test', 'admin-test-only'),

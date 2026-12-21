@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:board": "vite build --base /board/ --outDir ../backend/public/board",
     "preview": "vite preview"
   },
   "engines": {

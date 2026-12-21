@@ -1,3 +1,5 @@
+const apiPrefix = import.meta.env.BASE_URL === '/board/' ? '' : '/api';
+
 export async function request(
   path,
   { token, method = 'GET', body, signal, asImage = false } = {}
@@ -9,7 +11,7 @@ export async function request(
 
   let response;
   try {
-    response = await fetch('/api' + path, {
+    response = await fetch(apiPrefix + path, {
       method,
       headers,
       signal,
