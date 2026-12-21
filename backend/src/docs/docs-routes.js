@@ -4,6 +4,8 @@ const { openapi } = require('./openapi');
 function registerDocs(app) {
   const assets = getAbsoluteFSPath();
 
+  app.get('/', (_req, res) => res.redirect('/docs/'));
+
   app.get('/docs/openapi.json', (_req, res) => res.json(openapi));
 
   for (const name of ['swagger-ui.css', 'swagger-ui-bundle.js']) {

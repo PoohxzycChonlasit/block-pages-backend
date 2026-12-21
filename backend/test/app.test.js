@@ -64,6 +64,10 @@ test('real HTTP: accounts, permissions, ordering, image persistence, conflict, h
   await t.test(
     'Swagger loads and documents bearer authentication',
     async () => {
+      const home = await fetch(base + '/', { redirect: 'manual' });
+      assert.equal(home.status, 302);
+      assert.equal(home.headers.get('location'), '/docs/');
+
       const response = await fetch(base + '/docs/');
       assert.equal(response.status, 200);
       assert.match(await response.text(), /Swagger UI/i);
