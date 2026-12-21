@@ -6,7 +6,7 @@ An Express + SQLite API for creating, sharing, and publishing pages made of reus
 
 1. Install Node.js 24 or newer. In this directory, run `npm ci` and `npm test`.
 2. Copy `.env.example` to `.env`. Fill in three separate disposable names, emails and passwords. Use synthetic addresses and distinct passwords of at least eight characters. The first account is Super Admin; the other two are General Users whose Editor/Viewer permissions are assigned per page.
-3. Start with `node --env-file=.env app.js --seed`, then `node --env-file=.env app.js` (or inject the same environment variables in your terminal and run `npm run seed` and `npm start`). The seed reuses existing accounts and does not reset their passwords. Never commit `.env` or the SQLite file.
+3. Start with `node --env-file=.env src/app.js --seed`, then `node --env-file=.env src/app.js` (or inject the same environment variables in your terminal and run `npm run seed` and `npm start`). The seed reuses existing accounts and does not reset their passwords. Never commit `.env` or the SQLite file.
 4. For hosting, set your injected PORT, HOST and DB_PATH (the example settings are local only). DB_PATH must be on a persistent volume; use one instance, route through HTTPS, and seed that same database. No production URLs or credentials are embedded in the code.
 
 ## Scripts
@@ -22,7 +22,7 @@ If you keep settings in a local `.env` instead of exporting them into your shell
 
 ## Review the code
 
-1. Start with `app.js` to see how Express connects the routes.
+1. Start with `src/app.js` to see how Express connects the routes.
 2. Open `src/auth/` for registration, login and account activation.
 3. Read `src/pages/` for page access, sharing and publishing.
 4. Read `src/blocks/` for block operations, nesting and order.
@@ -38,7 +38,7 @@ Open the repository folder in VS Code and install the recommended **Prettier - C
 
 | Path                                           | What you'll find                                                  |
 | ---------------------------------------------- | ----------------------------------------------------------------- |
-| [app.js](app.js)                               | Entry point: connects Express to the feature routes.              |
+| [src/app.js](src/app.js)                       | Entry point: connects Express to the feature routes.              |
 | [src/auth](src/auth)                           | Accounts, register/login, session checks and password hashing.    |
 | [src/pages](src/pages)                         | Create, share and publish pages; check page permissions.          |
 | [src/blocks](src/blocks)                       | Create, validate, move, restore and search content blocks.        |

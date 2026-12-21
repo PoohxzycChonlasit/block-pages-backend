@@ -2,11 +2,11 @@
   "name": "block-pages-backend",
   "version": "0.1.0",
   "description": "",
-  "main": "app.js",
+  "main": "src/app.js",
   "scripts": {
     "test": "node --test",
-    "start": "node app.js",
-    "seed": "node app.js --seed",
+    "start": "node src/app.js",
+    "seed": "node src/app.js --seed",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
