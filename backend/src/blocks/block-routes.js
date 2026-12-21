@@ -26,6 +26,28 @@ function registerBlockRoutes({
   atom,
   can
 }) {
+  function findRestoreAnchor(block) {
+    // Deleted siblings retain their previous sibling, even after unlinking.
+    const visited = new Set([block.id]);
+    let id = block.prev;
+
+    while (id && !visited.has(id)) {
+      const sibling = get('SELECT * FROM blocks WHERE id=?', id);
+      if (
+        !sibling ||
+        sibling.page !== block.page ||
+        sibling.parent !== block.parent
+      )
+        break;
+      if (!sibling.deleted) return sibling.id;
+
+      visited.add(id);
+      id = sibling.prev;
+    }
+
+    return null;
+  }
+
   app.post('/pages/:id/blocks', auth, (req, res) => {
     const { type, data } = req.body ?? {};
     assert(type !== 'image', 400, 'Use the image upload endpoint');
@@ -126,12 +148,7 @@ function registerBlockRoutes({
             'Original parent unavailable'
           );
         }
-        let after = b.prev;
-        if (after) {
-          const x = get('SELECT * FROM blocks WHERE id=?', after);
-          if (!x || x.deleted || x.page !== b.page || x.parent !== b.parent)
-            after = null;
-        }
+        const after = findRestoreAnchor(b);
         const rows = all('SELECT * FROM blocks WHERE batch=?', b.id);
         assert(
           rows.every((x) => x.page === b.page),

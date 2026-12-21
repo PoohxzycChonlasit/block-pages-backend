@@ -203,6 +203,59 @@ test('real HTTP: accounts, permissions, ordering, image persistence, conflict, h
     (await call('/blocks/' + tog.id + '/history', 'GET', e.token)).length >= 4
   );
 
+  await t.test(
+    'restore preserves order when earlier siblings were deleted',
+    async () => {
+      const page = await call(
+        '/pages',
+        'POST',
+        e.token,
+        { title: 'Restore order test' },
+        201
+      );
+      const pageUrl = '/pages/' + page.id;
+      const addText = (text, after = null) =>
+        call(
+          pageUrl + '/blocks',
+          'POST',
+          e.token,
+          { type: 'text', data: { text }, after },
+          201
+        );
+      const remove = (block) =>
+        call(
+          '/blocks/' + block.id,
+          'DELETE',
+          e.token,
+          { version: block.version },
+          204
+        );
+      const restore = (block) =>
+        call('/blocks/' + block.id + '/restore', 'POST', e.token);
+      const order = async () =>
+        (await call(pageUrl, 'GET', e.token)).blocks.map(
+          (block) => block.data.text
+        );
+
+      const first = await addText('A');
+      const second = await addText('B', first.id);
+      const third = await addText('C', second.id);
+      const fourth = await addText('D', third.id);
+      await addText('E', fourth.id);
+
+      await remove(fourth);
+      await restore(fourth);
+      assert.deepEqual(await order(), ['A', 'B', 'C', 'D', 'E']);
+
+      const current = (await call(pageUrl, 'GET', e.token)).blocks[3];
+      await remove(current);
+      await remove(third);
+      await remove(second);
+      await restore(current);
+      assert.deepEqual(await order(), ['A', 'D', 'E']);
+    }
+  );
+
   const png = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+Xf1sAAAAASUVORK5CYII=',
     'base64'
