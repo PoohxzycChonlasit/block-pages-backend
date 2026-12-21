@@ -360,6 +360,98 @@ test('real HTTP: accounts, permissions, ordering, image persistence, conflict, h
     }
   );
 
+  await t.test(
+    'restore anchors survive moves to another page or toggle',
+    async (sub) => {
+      const createPage = async (title) =>
+        (await call('/pages', 'POST', e.token, { title }, 201)).id;
+      const destination = await createPage('Restore anchor moves');
+      const remove = (row) =>
+        call(
+          '/blocks/' + row.id,
+          'DELETE',
+          e.token,
+          { version: row.version },
+          204
+        );
+      const move = (row, pos) =>
+        call('/blocks/' + row.id + '/move', 'POST', e.token, {
+          version: row.version,
+          ...pos
+        });
+
+      for (const scenario of [
+        'previous moved',
+        'next removed',
+        'both edges lost',
+        'within toggle'
+      ]) {
+        await sub.test(scenario, async () => {
+          const id = await createPage(scenario);
+          const path = '/pages/' + id;
+          const add = (text, after, parent) =>
+            call(
+              path + '/blocks',
+              'POST',
+              e.token,
+              { type: 'text', data: { text }, after, parent },
+              201
+            );
+          const toggle =
+            scenario === 'within toggle'
+              ? await call(
+                  path + '/blocks',
+                  'POST',
+                  e.token,
+                  {
+                    type: 'toggle',
+                    data: { title: 'Group', collapsed: false }
+                  },
+                  201
+                )
+              : null;
+          const parent = toggle?.id ?? null;
+          const a = await add('A', null, parent);
+          const b = await add('B', a.id, parent);
+          const c = await add('C', b.id, parent);
+          const d = await add('D', c.id, parent);
+          await add('E', d.id, parent);
+
+          await remove(c);
+          await move(
+            b,
+            scenario === 'within toggle'
+              ? { parent: null }
+              : { page: destination }
+          );
+          if (scenario === 'next removed' || scenario === 'both edges lost')
+            await remove(d);
+          if (scenario === 'both edges lost')
+            await move(a, { page: destination });
+          if (scenario === 'previous moved') {
+            await stop();
+            await start();
+          }
+          await call('/blocks/' + c.id + '/restore', 'POST', e.token);
+          const result = await call(path, 'GET', e.token);
+          const siblings = toggle
+            ? result.blocks.find((row) => row.id === toggle.id).children
+            : result.blocks;
+          const expected =
+            scenario === 'both edges lost'
+              ? ['C', 'E']
+              : scenario === 'next removed'
+                ? ['A', 'C', 'E']
+                : ['A', 'C', 'D', 'E'];
+          assert.deepEqual(
+            siblings.map((row) => row.data.text),
+            expected
+          );
+        });
+      }
+    }
+  );
+
   const png = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+Xf1sAAAAASUVORK5CYII=',
     'base64'

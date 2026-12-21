@@ -14,6 +14,7 @@ function registerBlockRoutes({
   permit,
   block,
   output,
+  ordered,
   record,
   placement,
   nest,
@@ -27,6 +28,34 @@ function registerBlockRoutes({
   can
 }) {
   function findRestoreAnchor(block) {
+    const snapshot = get(
+      'SELECT sibling_ids FROM block_restore_order WHERE block_id=?',
+      block.id
+    );
+
+    if (snapshot) {
+      const original = JSON.parse(snapshot.sibling_ids);
+      const index = original.indexOf(block.id);
+      const live = new Map(
+        ordered(block.page, block.parent).map((sibling) => [
+          sibling.id,
+          sibling
+        ])
+      );
+
+      // Stay after the closest surviving original predecessor, or before the
+      // closest original successor if none of the predecessors are still here.
+      const before = original
+        .slice(0, index)
+        .reverse()
+        .find((id) => live.has(id));
+      if (before) return before;
+
+      const next = original.slice(index + 1).find((id) => live.has(id));
+      return live.get(next)?.prev ?? null;
+    }
+
+    // Older deleted blocks have no saved sibling order.
     // Deleted siblings retain their previous sibling, even after unlinking.
     const visited = new Set([block.id]);
     let id = block.prev;
@@ -112,6 +141,12 @@ function registerBlockRoutes({
       permit(req, page(b.page), 'write');
       assert(!b.deleted, 404, 'Deleted block');
       version(req, b);
+      const siblingIds = ordered(b.page, b.parent).map((sibling) => sibling.id);
+      run(
+        'INSERT INTO block_restore_order(block_id,sibling_ids) VALUES(?,?)',
+        b.id,
+        JSON.stringify(siblingIds)
+      );
       unlink(b);
 
       const now = Date.now();
@@ -165,6 +200,7 @@ function registerBlockRoutes({
           );
           record(x.id, req.u, null, block(x.id));
         }
+        run('DELETE FROM block_restore_order WHERE block_id=?', b.id);
         return output(block(b.id));
       })
     )

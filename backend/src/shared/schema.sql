@@ -43,6 +43,11 @@ CREATE TABLE IF NOT EXISTS blocks (
 
 CREATE INDEX IF NOT EXISTS blocks_page ON blocks(page,parent,deleted);
 
+CREATE TABLE IF NOT EXISTS block_restore_order (
+  block_id TEXT PRIMARY KEY REFERENCES blocks(id) ON DELETE CASCADE,
+  sibling_ids TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS assets (
   bid TEXT PRIMARY KEY REFERENCES blocks ON DELETE CASCADE,
   mime TEXT NOT NULL,

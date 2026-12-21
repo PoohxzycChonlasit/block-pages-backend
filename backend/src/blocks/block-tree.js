@@ -137,6 +137,7 @@ function createBlockTree({ get, all, run }) {
     output,
     record,
     tree,
+    ordered,
     descend,
     placement,
     nest,
