@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { request } from './api.js';
+import { ui } from './ui.js';
 
 function BlockImage({ pageId, blockId, alt, caption, token }) {
   const [source, setSource] = useState('');
@@ -33,13 +34,17 @@ function BlockImage({ pageId, blockId, alt, caption, token }) {
   return (
     <figure>
       {failed ? (
-        <p className="hint">Image unavailable.</p>
+        <p className={ui.hint}>Image unavailable.</p>
       ) : source ? (
-        <img src={source} alt={alt ?? ''} />
+        <img
+          className="h-auto max-h-[26rem] max-w-full rounded-lg object-contain"
+          src={source}
+          alt={alt ?? ''}
+        />
       ) : (
-        <p className="hint">Loading image…</p>
+        <p className={ui.hint}>Loading image…</p>
       )}
-      {caption && <figcaption>{caption}</figcaption>}
+      {caption && <figcaption className={ui.hint}>{caption}</figcaption>}
     </figure>
   );
 }
@@ -50,16 +55,16 @@ function Block({ block, token }) {
   switch (block.type) {
     case 'heading': {
       const Heading = data.level === 3 ? 'h4' : data.level === 2 ? 'h3' : 'h2';
-      return <Heading>{data.text}</Heading>;
+      return <Heading className="text-lg font-semibold">{data.text}</Heading>;
     }
     case 'text':
-      return <p className="preserve-lines">{data.text}</p>;
+      return <p className="whitespace-pre-wrap">{data.text}</p>;
     case 'post':
       return (
         <article>
-          <h2>{data.title}</h2>
-          <p className="preserve-lines">{data.body}</p>
-          {data.author && <p className="hint">By {data.author}</p>}
+          <h2 className="text-lg font-semibold">{data.title}</h2>
+          <p className="whitespace-pre-wrap">{data.body}</p>
+          {data.author && <p className={ui.hint}>By {data.author}</p>}
         </article>
       );
     case 'image':
@@ -74,10 +79,10 @@ function Block({ block, token }) {
       );
     case 'checklist':
       return (
-        <ul className="checklist">
+        <ul className="ml-5 list-disc">
           {(data.items ?? []).map((item, index) => (
             <li key={index}>
-              <span className="hint">{item.done ? 'Done' : 'To do'}:</span>{' '}
+              <span className={ui.hint}>{item.done ? 'Done' : 'To do'}:</span>{' '}
               {item.text}
             </li>
           ))}
@@ -85,21 +90,26 @@ function Block({ block, token }) {
       );
     case 'toggle':
       return (
-        <details open={!data.collapsed}>
-          <summary>{data.title}</summary>
+        <details
+          className="rounded-lg border border-emerald-200 p-3"
+          open={!data.collapsed}
+        >
+          <summary className={ui.focus + ' cursor-pointer font-medium'}>
+            {data.title}
+          </summary>
           <Blocks blocks={block.children ?? []} token={token} />
         </details>
       );
     default:
       return (
-        <p className="hint">This block type is not supported by the demo.</p>
+        <p className={ui.hint}>This block type is not supported by the demo.</p>
       );
   }
 }
 
 export function Blocks({ blocks, token }) {
   return (
-    <div className="blocks">
+    <div className="grid gap-3 py-2">
       {blocks.map((block) => (
         <Block key={block.id} block={block} token={token} />
       ))}

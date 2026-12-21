@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { request } from './api.js';
 import { Blocks } from './Blocks.jsx';
+import { ui } from './ui.js';
 
 const PAGE_SIZE = 20;
 const pagePath = (id) => '/pages/' + encodeURIComponent(id);
@@ -120,38 +121,44 @@ export function Board({ session, onSignOut }) {
 
   return (
     <>
-      <header className="topbar">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-4">
         <div>
-          <p className="eyebrow">Workspace</p>
-          <p className="brand">Block Pages</p>
+          <p className={ui.eyebrow}>Workspace</p>
+          <p className="text-lg font-semibold">Block Pages</p>
         </div>
-        <button className="secondary" onClick={signOut} disabled={busy}>
+        <button className={ui.secondary} onClick={signOut} disabled={busy}>
           Sign out
         </button>
       </header>
 
-      <main className="workspace">
-        <aside className="panel">
-          <h2>Pages</h2>
-          <form className="stack" onSubmit={createPage}>
-            <label>
+      <main className="mx-auto grid w-full max-w-6xl items-start gap-4 px-4 pb-6 md:grid-cols-[16rem_minmax(0,1fr)]">
+        <aside className={ui.panel + ' min-w-0 grid gap-4'}>
+          <h2 className="text-xl font-semibold">Pages</h2>
+          <form className="grid gap-3" onSubmit={createPage}>
+            <label className={ui.label}>
               Page title
               <input
+                className={ui.field}
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 maxLength={200}
                 required
               />
             </label>
-            <button disabled={busy || !title.trim()}>Create page</button>
+            <button className={ui.primary} disabled={busy || !title.trim()}>
+              Create page
+            </button>
           </form>
 
           <nav aria-label="Your pages">
-            <ul className="page-list">
+            <ul className="grid list-none gap-2">
               {pages.map((page) => (
                 <li key={page.id}>
                   <button
-                    className="page-link"
+                    className={
+                      ui.secondary +
+                      ' w-full text-left wrap-anywhere aria-[current=page]:bg-emerald-200'
+                    }
                     aria-current={
                       selectedPage?.id === page.id ? 'page' : undefined
                     }
@@ -164,33 +171,40 @@ export function Board({ session, onSignOut }) {
               ))}
             </ul>
             {hasMore && (
-              <button className="secondary" disabled={busy} onClick={loadMore}>
+              <button
+                className={ui.secondary + ' mt-3'}
+                disabled={busy}
+                onClick={loadMore}
+              >
                 Load more
               </button>
             )}
           </nav>
 
           {!busy && pages.length === 0 && (
-            <p className="hint">There are no pages yet.</p>
+            <p className={ui.hint}>There are no pages yet.</p>
           )}
         </aside>
 
-        <section className="panel content" aria-label="Page content">
+        <section
+          className={ui.panel + ' grid min-h-52 min-w-0 gap-3 wrap-anywhere'}
+          aria-label="Page content"
+        >
           {busy && (
-            <p role="status" className="hint">
+            <p role="status" className={ui.hint}>
               Working…
             </p>
           )}
           {error && (
-            <p role="alert" className="error">
+            <p role="alert" className={ui.error}>
               {error}
             </p>
           )}
 
           {selectedPage ? (
             <>
-              <h1>{selectedPage.title}</h1>
-              <p className="hint">
+              <h1 className={ui.title}>{selectedPage.title}</h1>
+              <p className={ui.hint}>
                 {selectedPage.owner === session.id
                   ? 'Your page'
                   : 'Shared page'}{' '}
@@ -199,13 +213,17 @@ export function Board({ session, onSignOut }) {
               {selectedPage.blocks.length > 0 ? (
                 <Blocks blocks={selectedPage.blocks} token={token} />
               ) : (
-                <p className="muted">This page has no blocks yet.</p>
+                <p className={ui.muted}>This page has no blocks yet.</p>
               )}
 
-              <form className="stack add-block" onSubmit={addText}>
-                <label>
+              <form
+                className="mt-2 grid gap-3 border-t border-emerald-200 pt-4"
+                onSubmit={addText}
+              >
+                <label className={ui.label}>
                   New text block
                   <textarea
+                    className={ui.field + ' resize-y'}
                     value={text}
                     onChange={(event) => setText(event.target.value)}
                     maxLength={10000}
@@ -213,10 +231,15 @@ export function Board({ session, onSignOut }) {
                     required
                   />
                 </label>
-                <button disabled={busy || !text.trim()}>Add text</button>
+                <button
+                  className={ui.primary + ' justify-self-start'}
+                  disabled={busy || !text.trim()}
+                >
+                  Add text
+                </button>
                 {selectedPage.owner !== session.id &&
                   session.role !== 'admin' && (
-                    <p className="hint">
+                    <p className={ui.hint}>
                       Only editors can add text to a shared page.
                     </p>
                   )}
@@ -224,8 +247,8 @@ export function Board({ session, onSignOut }) {
             </>
           ) : (
             <>
-              <h1>Your board</h1>
-              <p className="muted">
+              <h1 className={ui.title}>Your board</h1>
+              <p className={ui.muted}>
                 Open a page from the list or create one to get started.
               </p>
             </>

@@ -1,6 +1,6 @@
 # Block Pages
 
-A small React board and an Express + SQLite API for composing pages from content blocks. Built with AI assistance. This guide runs everything locally without hosting or paid services.
+A small React + Tailwind board and an Express + SQLite API for composing pages from content blocks. Built with AI assistance. This guide runs everything locally without hosting or paid services.
 
 | Folder                | What to look at                                        |
 | --------------------- | ------------------------------------------------------ |

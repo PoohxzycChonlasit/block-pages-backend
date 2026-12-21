@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Board } from './Board.jsx';
 import { request } from './api.js';
+import { ui } from './ui.js';
 
 export function App() {
   const [session, setSession] = useState(null);
@@ -47,41 +48,53 @@ export function App() {
   }
 
   return (
-    <main className="login-shell">
-      <section className="login-card" aria-labelledby="login-title">
-        <p className="eyebrow">Block Pages</p>
-        <h1 id="login-title">Sign in to your board</h1>
-        <p className="muted">
+    <main className="grid min-h-dvh place-items-center p-4">
+      <section
+        className={ui.panel + ' grid w-full max-w-md gap-4'}
+        aria-labelledby="login-title"
+      >
+        <p className={ui.eyebrow}>Block Pages</p>
+        <h1 id="login-title" className={ui.title}>
+          Sign in to your board
+        </h1>
+        <p className={ui.muted}>
           Use an active account. For a local demo, use one of the accounts you
           seeded.
         </p>
         {notice && <p role="status">{notice}</p>}
         {error && (
-          <p className="error" role="alert">
+          <p className={ui.error} role="alert">
             {error}
           </p>
         )}
 
-        <form className="stack" onSubmit={signIn}>
-          <label>
+        <form className="grid gap-4" onSubmit={signIn}>
+          <label className={ui.label}>
             Email
-            <input name="email" type="email" autoComplete="username" required />
+            <input
+              className={ui.field}
+              name="email"
+              type="email"
+              autoComplete="username"
+              required
+            />
           </label>
-          <label>
+          <label className={ui.label}>
             Password
             <input
+              className={ui.field}
               name="password"
               type="password"
               autoComplete="current-password"
               required
             />
           </label>
-          <button disabled={submitting}>
+          <button className={ui.primary} disabled={submitting}>
             {submitting ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
 
-        <p className="hint">
+        <p className={ui.hint}>
           Sign in → open or create a page → add a text block.
         </p>
       </section>
