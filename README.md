@@ -1,63 +1,79 @@
 # Block Pages
 
-An Express + SQLite API for creating, sharing and publishing pages made of blocks. The React board is an optional demo. Built with AI assistance.
+ระบบจัดหน้าเนื้อหาแบบบล็อก สำหรับสร้าง จัดลำดับ แชร์ และเผยแพร่หน้า
 
-## Try the API online
+A block-based content workspace with an Express + SQLite API and a small React board.
 
-1. Open [Swagger UI](https://block-pages-backend-production.up.railway.app/docs/).
-2. In **POST /login**, select **Try it out** and sign in with a demo account shared privately.
-3. Copy the returned token into **Authorize** without the word Bearer. Then run **GET /pages** to see the pages that account can access.
+[ภาษาไทย](#ภาษาไทย) · [English](#english) · [ภาพหน้าจอ / Screenshots](#screenshots) · [React Board](https://block-pages-backend-production.up.railway.app/board/) · [Swagger API](https://block-pages-backend-production.up.railway.app/docs/)
 
-Try **GET /health** to check whether the API is up. If **GET /pages** returns 401, sign in again and replace the token in **Authorize**. Do not share demo credentials or tokens publicly.
+![React Board แสดงรายการหน้าและเนื้อหา Project notes / React board with page navigation and the selected Project notes page](docs/screenshots/03-page-and-blocks.jpg)
 
-## Try the React board online
+## ภาษาไทย
 
-Open the [React board](https://block-pages-backend-production.up.railway.app/board/) and sign in with one of the privately shared demo accounts. It is a simple way to navigate pages and add text blocks; use Swagger for the full API.
+งานหลักคือ Backend API สำหรับจัดการหน้าและบล็อก รองรับการแชร์แบบ Owner, Editor และ Viewer รวมถึงการย้ายบล็อกพร้อมบล็อกลูก ประวัติการแก้ไข และการกู้คืนภายใน 7 วัน ส่วนหน้า React เป็นเดโมสำหรับเข้าสู่ระบบ สร้างหรือเปิดหน้า และเพิ่มบล็อกข้อความ ไม่ได้รวมทุกคำสั่งของ API
 
-## Run locally
+**ลองใช้ออนไลน์**
 
-Start the backend first. Skip the React steps if you only need the API.
+- [React Board](https://block-pages-backend-production.up.railway.app/board/): ใช้บัญชีเดโมที่ได้รับเป็นการส่วนตัว จากนั้นสร้างหน้าและเพิ่มข้อความ
+- [Swagger](https://block-pages-backend-production.up.railway.app/docs/): เปิด `POST /login` → กด **Try it out** → ล็อกอิน → คัดลอกค่า `token` ไปใส่ใน **Authorize** โดยไม่ต้องพิมพ์ `Bearer` → ลอง `GET /pages` ถ้าขึ้น `401` ให้ล็อกอินและใส่ token ใหม่
 
-### 1. Start the backend
+**รันและเทสต์ในเครื่อง:** ใช้ Node.js 24 ขึ้นไปกับ pnpm 11.25.0 แล้วทำตาม [คู่มือ Backend](backend/README.md) เพื่อเตรียม `.env` และบัญชีทดสอบ เปิด React เพิ่มได้ตามขั้นตอนด้านล่าง รัน `pnpm --dir backend test` จากโฟลเดอร์หลักเพื่อเทสต์ API กับฐาน SQLite ชั่วคราว
 
-Use Node.js 24 or newer and pnpm 11.25.0. Open a terminal:
+## English
+
+The backend handles pages, per-page Owner/Editor/Viewer access, nested block moves, revision history, and seven-day recovery. The React board is a small demo for signing in, creating or opening pages, and adding text blocks. Use Swagger to explore the full API.
+
+**Try it online**
+
+- [React Board](https://block-pages-backend-production.up.railway.app/board/): Sign in with a demo account shared privately, create a page, and add a text block.
+- [Swagger](https://block-pages-backend-production.up.railway.app/docs/): Open `POST /login`, choose **Try it out**, sign in, paste the returned `token` into **Authorize** without `Bearer`, then run `GET /pages`. If you get `401`, sign in again and replace the token.
+
+**Run and test locally:** Use Node.js 24+ and pnpm 11.25.0. Follow the [backend guide](backend/README.md) to create your local `.env` and seed test accounts. Run `pnpm --dir backend test` from the repository root to exercise the API on a temporary SQLite database.
+
+## Screenshots
+
+ภาพจากเว็บจริงบนฐานข้อมูลจำลอง ไม่แสดงบัญชีหรือข้อมูลส่วนตัว / Captured from the running React app with fictional data and no credentials shown.
+
+### 1. เข้าสู่ระบบ / Sign in
+
+![ฟอร์ม Sign in ช่องอีเมลและรหัสผ่านยังว่าง / Sign-in form with blank email and password fields](docs/screenshots/01-sign-in.jpg)
+
+### 2. บอร์ดที่ยังไม่มีหน้า / Empty workspace
+
+![บอร์ดว่างแสดงช่องตั้งชื่อและปุ่ม Create page / Empty workspace with the page creation form](docs/screenshots/02-empty-workspace.jpg)
+
+### 3. เปิดหน้าและดูบล็อก / Open a page and read blocks
+
+![รายการหน้าทางซ้ายและบล็อกข้อความทางขวา / Page navigation on the left and text content on the right](docs/screenshots/03-page-and-blocks.jpg)
+
+### 4. เพิ่มบล็อกข้อความ / Add a text block
+
+![บอร์ดแสดงข้อความที่บันทึกและสถานะ Text block added / Saved text and the confirmation message](docs/screenshots/04-saved-block.jpg)
+
+## Project guide / คู่มือโปรเจกต์
+
+| Path                       | What is here / เนื้อหา                                                    |
+| -------------------------- | ----------------------------------------------------------------------- |
+| [`backend/`](backend/)     | Express API, SQLite schema, Swagger, tests / API ฐานข้อมูล เอกสาร และเทสต์ |
+| [`frontend/`](frontend/)   | React and Tailwind board / หน้าเดโม React และ Tailwind                   |
+| [`TESTING.md`](TESTING.md) | Positive, negative, and boundary cases / เช็กลิสต์กรณีผ่าน ไม่ผ่าน และขอบเขต   |
+
+หลังเปิด Backend ในเครื่องแล้ว ให้รันจากโฟลเดอร์หลัก / After starting the local backend, run from the repository root:
 
 ```sh
-cd backend
-pnpm install --frozen-lockfile --ignore-scripts
+pnpm --dir frontend install --frozen-lockfile --ignore-scripts
+pnpm --dir frontend dev
 ```
 
-Make a copy of [`backend/.env.example`](backend/.env.example) named `.env` in the same folder (PowerShell: `Copy-Item .env.example .env`). Fill in the three demo users with different fictional emails and passwords of at least eight characters. Keep the default local host and port for this walkthrough. The first account is the super admin; the other two are regular users. Do not commit `.env`.
+เปิด URL ที่ Vite แสดง ถ้าเปลี่ยนพอร์ต API ให้ปรับ `API_PROXY_TARGET` ตาม [ตัวอย่าง `.env`](frontend/.env.example) / Open the URL printed by Vite. If you change the API port, set `API_PROXY_TARGET` using the [example environment file](frontend/.env.example).
 
-```sh
-node --env-file=.env src/app.js --seed
-node --env-file=.env src/app.js
-```
+<details>
+<summary>Build the hosted board / สร้างไฟล์สำหรับโฮสต์</summary>
 
-Keep this terminal open. If you run the seed again, it does not reset existing passwords.
+Run `pnpm --dir frontend build:board`. The generated bundle in `backend/public/board/` lets the existing backend serve `/board/` without a separate host. Remove only superseded generated assets when replacing the bundle. Keep demo passwords, tokens, `.env` and database files private.
 
-### 2. Open the optional React board
+ใช้ `pnpm --dir frontend build:board` เพื่อสร้างไฟล์ที่ Backend เสิร์ฟที่ `/board/` โดยไม่ต้องเพิ่มโฮสต์ เมื่อลงเวอร์ชันใหม่ให้ลบเฉพาะไฟล์ที่ถูกแทนที่ ไม่ใส่รหัสผ่าน token หรือไฟล์ฐานข้อมูลลง GitHub
 
-From the repository root in a second terminal:
+</details>
 
-```sh
-cd frontend
-pnpm install --frozen-lockfile --ignore-scripts
-pnpm dev
-```
-
-Open the local URL printed by Vite. Sign in with a regular demo account from your local `.env`, create a page, then add a text block. Reload the page and sign in again to check the text was saved in SQLite.
-
-### 3. Test the local API
-
-With the backend running, open [Swagger UI](http://localhost:3000/docs/). Expand `POST /login`, click **Try it out**, and send the email and password of a demo account. Copy the returned `token`, click **Authorize**, and paste the token without the word `Bearer`. Then try `GET /pages`.
-
-For repeatable checks, run `pnpm test` from `backend/` (no `.env` needed). Run `pnpm build` from `frontend/` to check the React build.
-
-If you change the API port, set `API_PROXY_TARGET` in a local `frontend/.env` using [the example](frontend/.env.example).
-
-See the [Backend guide](backend/README.md) for endpoints and permission rules.
-
-The hosted board is built with **pnpm --dir frontend build:board**. The generated bundle in **backend/public/board/** is checked in so the existing Railway backend-only build can serve it without a separate host. For future releases, remove only superseded generated assets before committing a replacement bundle.
-
-See [the testing checklist](TESTING.md) for valid, invalid and boundary cases.
+Built with AI assistance / พัฒนาโดยใช้ AI ช่วย
