@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { request } from './api.js';
-import { ui } from './ui.js';
+import { request } from '../shared/api.js';
+import { ui } from '../shared/ui.js';
 
 function BlockImage({ pageId, blockId, alt, caption, token }) {
   const [source, setSource] = useState('');

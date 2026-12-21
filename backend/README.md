@@ -4,19 +4,19 @@ An Express + SQLite API for creating, sharing, and publishing pages made of reus
 
 ## Run locally
 
-1. Install Node.js 24 or newer. In this directory, run `npm ci --ignore-scripts` and `npm test`.
+1. Use Node.js 24 or newer and pnpm 11.25.0. In this directory, run `pnpm install --frozen-lockfile --ignore-scripts` and `pnpm test`.
 2. Copy `.env.example` to `.env`. Fill in three separate disposable names, emails and passwords. Use synthetic addresses and distinct passwords of at least eight characters. The first account is Super Admin; the other two are General Users whose Editor/Viewer permissions are assigned per page.
-3. Start with `node --env-file=.env src/app.js --seed`, then `node --env-file=.env src/app.js` (or inject the same environment variables in your terminal and run `npm run seed` and `npm start`). The seed reuses existing accounts and does not reset their passwords. Never commit `.env` or the SQLite file.
+3. Start with `node --env-file=.env src/app.js --seed`, then `node --env-file=.env src/app.js` (or inject the same environment variables in your terminal and run `pnpm seed` and `pnpm start`). The seed reuses existing accounts and does not reset their passwords. Never commit `.env` or the SQLite file.
 4. For hosting, set your injected PORT, HOST and DB_PATH (the example settings are local only). DB_PATH must be on a persistent volume; use one instance, route through HTTPS, and seed that same database. No production URLs or credentials are embedded in the code.
 
 ## Scripts
 
-| Command                   | What it does                                                                       |
-| ------------------------- | ---------------------------------------------------------------------------------- |
-| `npm ci --ignore-scripts` | Installs the dependencies recorded in the lockfile.                                |
-| `npm test`                | Runs the HTTP integration test with a temporary SQLite database. No `.env` needed. |
-| `npm run seed`            | Creates the three demo accounts using your configured environment variables.       |
-| `npm start`               | Starts the Express API using your configured environment variables.                |
+| Command                                           | What it does                                                                       |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `pnpm install --frozen-lockfile --ignore-scripts` | Installs the dependencies recorded in the lockfile.                                |
+| `pnpm test`                                       | Runs the HTTP integration test with a temporary SQLite database. No `.env` needed. |
+| `pnpm seed`                                       | Creates the three demo accounts using your configured environment variables.       |
+| `pnpm start`                                      | Starts the Express API using your configured environment variables.                |
 
 If you keep settings in a local `.env` instead of exporting them into your shell, use the two `node --env-file=.env` commands above.
 
@@ -29,10 +29,10 @@ If you keep settings in a local `.env` instead of exporting them into your shell
 
 ### Format as you save
 
-Open the repository folder in VS Code and install the recommended **Prettier - Code formatter** extension. With dependencies installed (`npm ci --ignore-scripts`), saving a supported file formats it using this repository's settings. No global editor settings need to change.
+Open the repository folder in VS Code and install the recommended **Prettier - Code formatter** extension. With dependencies installed (`pnpm install --frozen-lockfile --ignore-scripts`), saving a supported file formats it using this repository's settings. No global editor settings need to change.
 
-- `npm run format` formats the project.
-- `npm run format:check` checks formatting without editing files.
+- `pnpm format` formats the project.
+- `pnpm format:check` checks formatting without editing files.
 
 ## Project folders
 
