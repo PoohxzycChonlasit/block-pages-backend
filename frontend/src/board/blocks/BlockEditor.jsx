@@ -10,8 +10,15 @@ import {
   TYPES
 } from './model.js';
 
-export function BlockEditor({ page, block, busy, onSave, onCancel }) {
-  const [type, setType] = useState(block?.type ?? 'text');
+export function BlockEditor({
+  page,
+  block,
+  initialType = 'text',
+  busy,
+  onSave,
+  onCancel
+}) {
+  const [type, setType] = useState(block?.type ?? initialType);
   const [data, setData] = useState(() => emptyData(type, block?.data));
   const [file, setFile] = useState(null);
   const [parent, setParent] = useState('');

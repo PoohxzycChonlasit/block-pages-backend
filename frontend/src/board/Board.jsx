@@ -151,6 +151,7 @@ export function Board({ session, onSignOut, onManageUsers }) {
         <div>
           <p className={ui.eyebrow}>Workspace</p>
           <p className="text-lg font-semibold">Block Pages</p>
+          <p className={ui.hint}>A workspace for pages and content blocks.</p>
         </div>
         <nav aria-label="Account" className="flex flex-wrap gap-2">
           {onManageUsers && (

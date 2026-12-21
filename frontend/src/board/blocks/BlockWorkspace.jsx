@@ -111,12 +111,12 @@ export function BlockWorkspace({
     if (action) actionPanel.current?.focus();
   }, [action]);
 
-  function start(type, block) {
+  function start(type, block, initialType) {
     setError('');
     setNotice('');
     setConflict(false);
     setRecords([]);
-    setAction({ type, block });
+    setAction({ type, block, initialType });
   }
 
   function handleError(e) {
@@ -302,7 +302,8 @@ export function BlockWorkspace({
           {block && <p className={ui.hint}>{labelFor(block)}</p>}
           {showEditor && (
             <BlockEditor
-              key={block?.id ?? 'new'}
+              key={block?.id ?? action.initialType ?? 'new'}
+              initialType={action.initialType}
               page={page}
               block={block}
               busy={actionBusy}
@@ -398,11 +399,32 @@ export function BlockWorkspace({
           renderActions={canEdit ? renderActions : undefined}
         />
       ) : (
-        <p className={ui.muted}>
-          {canEdit
-            ? 'This page has no blocks yet. Choose New block to add one.'
-            : 'This page has no blocks yet.'}
-        </p>
+        <div className="grid gap-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+          <p className={ui.muted}>
+            {canEdit
+              ? 'This page is empty. Choose what to add first.'
+              : 'This page has no blocks yet.'}
+          </p>
+          {canEdit && !action && (
+            <div className="flex flex-wrap gap-2">
+              {[
+                ['text', 'Add text'],
+                ['checklist', 'Add checklist'],
+                ['image', 'Add image']
+              ].map(([type, label]) => (
+                <button
+                  key={type}
+                  type="button"
+                  className={ui.secondary}
+                  disabled={actionBusy}
+                  onClick={() => start('new', undefined, type)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       )}
     </section>
   );

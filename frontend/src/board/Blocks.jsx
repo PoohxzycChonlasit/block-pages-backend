@@ -49,6 +49,47 @@ function BlockImage({ pageId, blockId, alt, caption, token }) {
   );
 }
 
+function PostBlock({ data }) {
+  const created =
+    typeof data.createdAt === 'string' ? new Date(data.createdAt) : null;
+  const dateLabel =
+    created && Number.isFinite(created.getTime())
+      ? new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(created)
+      : null;
+  const tags = Array.isArray(data.tags)
+    ? data.tags.filter((tag) => typeof tag === 'string' && tag.trim())
+    : [];
+
+  return (
+    <article className="min-w-0 space-y-2 [overflow-wrap:anywhere]">
+      <h2 className="text-lg font-semibold">{data.title}</h2>
+      {(data.author || dateLabel) && (
+        <p className={ui.hint + ' flex flex-wrap gap-x-3 gap-y-1'}>
+          {data.author && <span>By {data.author}</span>}
+          {dateLabel && (
+            <span>
+              Created <time dateTime={data.createdAt}>{dateLabel}</time>
+            </span>
+          )}
+        </p>
+      )}
+      <p className="whitespace-pre-wrap">{data.body}</p>
+      {tags.length > 0 && (
+        <ul aria-label="Post tags" className="flex flex-wrap gap-2">
+          {tags.map((tag, index) => (
+            <li
+              key={index}
+              className="max-w-full rounded-md bg-slate-100 px-2 py-1 text-sm text-slate-700"
+            >
+              {tag}
+            </li>
+          ))}
+        </ul>
+      )}
+    </article>
+  );
+}
+
 function Block({ block, token, renderActions }) {
   const data = block.data ?? {};
 
@@ -60,13 +101,7 @@ function Block({ block, token, renderActions }) {
     case 'text':
       return <p className="whitespace-pre-wrap">{data.text}</p>;
     case 'post':
-      return (
-        <article>
-          <h2 className="text-lg font-semibold">{data.title}</h2>
-          <p className="whitespace-pre-wrap">{data.body}</p>
-          {data.author && <p className={ui.hint}>By {data.author}</p>}
-        </article>
-      );
+      return <PostBlock data={data} />;
     case 'image':
       return (
         <BlockImage

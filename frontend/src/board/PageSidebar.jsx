@@ -17,13 +17,15 @@ export function PageSidebar({
   const titleTooLong = title.length > PAGE_TITLE_LIMIT;
 
   return (
-    <aside className={ui.panel + ' min-w-0 grid gap-4'}>
+    <aside id="board-pages" className={ui.panel + ' min-w-0 grid gap-4'}>
       <h2 className="text-xl font-semibold">Pages</h2>
       <form className="grid gap-3" onSubmit={onCreatePage}>
         <label className={ui.label}>
           Page title
           <input
+            id="new-page-title"
             className={ui.field}
+            placeholder="e.g. Project notes"
             value={title}
             onChange={(event) => onTitleChange(event.target.value)}
             maxLength={PAGE_TITLE_LIMIT}

@@ -30,6 +30,17 @@ The backend handles pages, per-page Owner/Editor/Viewer access, nested block mov
 
 **Run and test locally:** Use Node.js 24+ and pnpm 11.25.0. Follow the [backend guide](backend/README.md) to create your local `.env` and seed test accounts. Run `pnpm --dir backend test` from the repository root to exercise the API on a temporary SQLite database.
 
+## เริ่มใช้งาน / Quick start
+
+1. เปิดหน้าเดิมจาก **Pages** หรือพิมพ์ชื่อแล้วกด **Create page** หน้าใหม่จะเป็นส่วนตัวและยังไม่มีเนื้อหา
+2. ใช้ปุ่มเริ่มต้นบนหน้าเปล่า หรือกด **New block** เพื่อเลือก Heading, Text, Post, Image, Checklist หรือ Toggle section
+3. ใช้ **Block actions** เพื่อแก้ไข ย้าย ลบ หรือดูประวัติ ใช้ **Recently deleted** เพื่อกู้คืนภายใน 7 วัน
+4. เจ้าของหน้าใช้ **Share page** เพื่อให้สิทธิ์ Editor หรือ Viewer หรือเลือกเผยแพร่หน้าแบบอ่านอย่างเดียวเมื่อพร้อม
+
+Open a page from **Pages**, or choose **Create page** to create a private, blank page. Use the empty-page shortcuts or **New block** to add content. **Block actions** opens editing, movement, deletion, and history; **Recently deleted** restores blocks for up to seven days. Page owners can share with an Editor or Viewer or publish a read-only link.
+
+The board uses the existing API for all of these workflows. Swagger remains the place to try API requests directly; the health endpoint is for service monitoring, not a board action.
+
 ## Screenshots
 
 ภาพจากหน้า React จริงในฐานข้อมูลทดสอบ ใช้บัญชีและข้อมูลสมมติเท่านั้น / Captured from the running React app with fictional accounts and content.

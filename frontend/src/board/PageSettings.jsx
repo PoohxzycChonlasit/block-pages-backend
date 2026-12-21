@@ -49,16 +49,6 @@ export function PageSettings({ page, busy, onSave, onDelete }) {
           >
             {page.published ? 'Unpublish page' : 'Publish page'}
           </button>
-          {!!page.published && (
-            <a
-              className="text-emerald-800 underline"
-              href={'?published=' + encodeURIComponent(page.id)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Open public page (read-only)
-            </a>
-          )}
           <button
             type="button"
             className={ui.secondary + ' text-red-800'}
