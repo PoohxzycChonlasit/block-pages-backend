@@ -1,20 +1,23 @@
-const { hashPassword } = require('./passwords');
-const { randomUUID } = require('node:crypto');
+const { randomBytes, randomUUID } = require('node:crypto');
+const { hashPassword, verifyPassword } = require('./passwords');
 const { assert, str } = require('../shared/http');
 const { readDemoAccounts } = require('../shared/config');
+
+const SESSION_DURATION_MS = 24 * 60 * 60 * 1000;
+
 function createAccounts({ get, run }) {
-  const users = (username, email, p, role = 'user', active = 0) => {
+  function createUser(username, email, password, role = 'user', active = 0) {
     assert(
       str(username, 20, 4) &&
         str(email, 254, 3) &&
         /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) &&
-        str(p, 128, 8),
+        str(password, 128, 8),
       400,
       'Invalid username, email or password'
     );
-    email = email.trim().toLowerCase();
+    const normalizedEmail = email.trim().toLowerCase();
     assert(
-      !get('SELECT 1 FROM users WHERE email=?', email),
+      !get('SELECT 1 FROM users WHERE email=?', normalizedEmail),
       409,
       'Email exists'
     );
@@ -23,14 +26,42 @@ function createAccounts({ get, run }) {
       'INSERT INTO users VALUES(?,?,?,?,?,?)',
       id,
       username,
-      email,
-      hashPassword(p),
+      normalizedEmail,
+      hashPassword(password),
       role,
       active
     );
-    return { id, username, email, role, active };
-  };
-  const auth = (req, res, next) => {
+    return { id, username, email: normalizedEmail, role, active };
+  }
+
+  function login(email, password) {
+    assert(
+      str(email, 254) && str(password, 128, 8),
+      400,
+      'Invalid credentials'
+    );
+
+    const user = get(
+      'SELECT * FROM users WHERE email=?',
+      email.trim().toLowerCase()
+    );
+    assert(
+      user && user.active && verifyPassword(password, user.hash),
+      401,
+      'Invalid credentials or inactive account'
+    );
+
+    const token = randomBytes(32).toString('hex');
+    run(
+      'INSERT INTO sessions VALUES(?,?,?)',
+      token,
+      user.id,
+      Date.now() + SESSION_DURATION_MS
+    );
+    return { token, id: user.id, role: user.role };
+  }
+
+  function auth(req, _res, next) {
     const token = req
       .get('authorization')
       ?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
@@ -43,11 +74,12 @@ function createAccounts({ get, run }) {
       : null;
     assert(req.u, 401, 'Authentication required');
     next();
-  };
-  const admin = (req, res, n) => {
+  }
+
+  function admin(req, _res, next) {
     assert(req.u.role === 'admin', 403, 'Admin only');
-    n();
-  };
+    next();
+  }
 
   function seed(env = process.env) {
     return readDemoAccounts(env).map(({ username, email, password, role }) => {
@@ -55,10 +87,10 @@ function createAccounts({ get, run }) {
         get(
           'SELECT id,username,email,role,active FROM users WHERE email=?',
           email
-        ) ?? users(username, email, password, role, 1)
+        ) ?? createUser(username, email, password, role, 1)
       );
     });
   }
-  return { users, auth, admin, seed };
+  return { createUser, login, auth, admin, seed };
 }
 module.exports = { createAccounts };
